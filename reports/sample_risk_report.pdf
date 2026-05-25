@@ -1,0 +1,793 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 9 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/Contents 10 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author (\(anonymous\)) /CreationDate (D:20260526000942+01'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20260526000942+01'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (\(unspecified\)) /Title (Health Risk Calculator Report) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Length 7612
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+1 0 0 1 48.51969 774.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL 122.0921 0 Td (Health Risk Calculator Report) Tj T* -122.0921 0 Td ET
+Q
+Q
+q
+1 0 0 1 48.51969 755.2047 cm
+q
+.2 .254902 .333333 rg
+BT 1 0 0 1 0 3 Tm /F1 10 Tf 13 TL (Explainable Streamlit prototype for transparent lifestyle and cardiometabolic risk-factor assessment.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 745.2047 cm
+Q
+q
+1 0 0 1 48.51969 733.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 10 Tf 12 TL (Generated: 2026-05-25 12:00:00 UTC) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 721.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 10 Tf 12 TL (Model version: 0.3.0-demo) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 709.2047 cm
+Q
+q
+1 0 0 1 48.51969 679.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Profile Summary) Tj T* ET
+Q
+Q
+q
+1 0 0 1 70.86614 373.2047 cm
+q
+1 1 1 rg
+n 0 300 453.5433 -300 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 6 285 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Age) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 285 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (52) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 265 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Sex) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 265 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Male) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 245 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Ethnicity/background) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 245 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (South Asian) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 225 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Height) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 225 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (172.0 cm) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 205 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Weight) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 205 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (88.0 kg) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 185 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Calculated BMI) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 185 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (29.7 kg/m2) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 165 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Smoking status) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 165 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Former) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 145 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Physical activity) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 145 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Low) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 125 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Alcohol use) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 125 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (None or within low-risk guidance) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 105 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Diet quality) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 105 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Mixed) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 85 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Diabetes status) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 85 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Prediabetes) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 65 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Systolic blood pressure) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 65 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (138 mmHg) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 45 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Cholesterol/HDL ratio) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 45 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (5.1) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 25 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Family history) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 25 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Yes) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Existing cardiovascular disease selected) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (No) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.796078 .835294 .882353 RG
+.25 w
+n 0 300 m 453.5433 300 l S
+n 0 0 m 453.5433 0 l S
+n 0 0 m 0 300 l S
+n 453.5433 0 m 453.5433 300 l S
+n 0 280 m 453.5433 280 l S
+n 0 260 m 453.5433 260 l S
+n 0 240 m 453.5433 240 l S
+n 0 220 m 453.5433 220 l S
+n 0 200 m 453.5433 200 l S
+n 0 180 m 453.5433 180 l S
+n 0 160 m 453.5433 160 l S
+n 0 140 m 453.5433 140 l S
+n 0 120 m 453.5433 120 l S
+n 0 100 m 453.5433 100 l S
+n 0 80 m 453.5433 80 l S
+n 0 60 m 453.5433 60 l S
+n 0 40 m 453.5433 40 l S
+n 0 20 m 453.5433 20 l S
+n 170.0787 0 m 170.0787 300 l S
+Q
+Q
+Q
+q
+1 0 0 1 48.51969 361.2047 cm
+Q
+q
+1 0 0 1 48.51969 331.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Risk Summary) Tj T* ET
+Q
+Q
+q
+1 0 0 1 70.86614 225.2047 cm
+q
+1 1 1 rg
+n 0 100 453.5433 -100 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 6 85 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Score) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 85 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (59.8 / 100) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 65 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Category) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 65 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Elevated) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 45 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Category meaning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 45 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F1 8 Tf 10 TL (Several risk-factor points are present in the model.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 25 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Uncertainty note) Tj T* ET
+Q
+Q
+q
+1 0 0 1 176.0787 5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 22 Tm /F1 8 Tf 10 TL (The score is a deterministic, heuristic demonstration score. It is not) Tj T* (calibrated to clinical outcome data and should not be interpreted as an) Tj T* (absolute probability of disease.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.796078 .835294 .882353 RG
+.25 w
+n 0 100 m 453.5433 100 l S
+n 0 0 m 453.5433 0 l S
+n 0 0 m 0 100 l S
+n 453.5433 0 m 453.5433 100 l S
+n 0 80 m 453.5433 80 l S
+n 0 60 m 453.5433 60 l S
+n 0 40 m 453.5433 40 l S
+n 170.0787 0 m 170.0787 100 l S
+Q
+Q
+Q
+q
+1 0 0 1 48.51969 213.2047 cm
+Q
+q
+1 0 0 1 48.51969 183.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Risk Factor Contributions) Tj T* ET
+Q
+Q
+q
+1 0 0 1 70.86614 65.20472 cm
+q
+1 1 1 rg
+n 0 112 453.5433 -112 re f*
+.886275 .909804 .941176 rg
+n 0 112 453.5433 -22 re f*
+.058824 .090196 .164706 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 6 97 Tm (Factor) Tj T* ET
+BT 1 0 0 1 113.7165 97 Tm (Points) Tj T* ET
+BT 1 0 0 1 170.4094 97 Tm (Type) Tj T* ET
+BT 1 0 0 1 255.4488 97 Tm (Explanation) Tj T* ET
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 6 75 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Age) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 75 Tm (+9.9) Tj T* ET
+BT 1 0 0 1 170.4094 75 Tm (Non-modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 65 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Age is a non-modifiable background risk factor in) Tj T* (many population models.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 45 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Sex) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 45 Tm (+4.0) Tj T* ET
+BT 1 0 0 1 170.4094 45 Tm (Non-modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 35 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Sex is included as a broad demographic model input,) Tj T* (not as a diagnosis.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 15 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Ethnicity/background) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 15 Tm (+4.0) Tj T* ET
+BT 1 0 0 1 170.4094 15 Tm (Non-modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (This optional domain acts as a simplified demographic) Tj T* (proxy and is not personalised.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.796078 .835294 .882353 RG
+.25 w
+n 0 112 m 453.5433 112 l S
+n 0 0 m 0 112 l S
+n 453.5433 0 m 453.5433 112 l S
+n 0 0 m 453.5433 0 l S
+n 0 90 m 453.5433 90 l S
+n 0 60 m 453.5433 60 l S
+n 0 30 m 453.5433 30 l S
+n 107.7165 0 m 107.7165 112 l S
+n 164.4094 0 m 164.4094 112 l S
+n 249.4488 0 m 249.4488 112 l S
+Q
+Q
+Q
+ 
+endstream
+endobj
+10 0 obj
+<<
+/Length 5869
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+1 0 0 1 70.86614 504.2047 cm
+q
+1 1 1 rg
+n 0 292 453.5433 -22 re f*
+1 1 1 rg
+n 0 270 453.5433 -270 re f*
+.886275 .909804 .941176 rg
+n 0 292 453.5433 -22 re f*
+.058824 .090196 .164706 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 6 277 Tm (Factor) Tj T* ET
+BT 1 0 0 1 113.7165 277 Tm (Points) Tj T* ET
+BT 1 0 0 1 170.4094 277 Tm (Type) Tj T* ET
+BT 1 0 0 1 255.4488 277 Tm (Explanation) Tj T* ET
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 6 255 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (BMI) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 255 Tm (+6.6) Tj T* ET
+BT 1 0 0 1 170.4094 255 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 245 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (BMI is a simplified body-size measure derived from) Tj T* (height and weight.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 225 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Smoking) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 225 Tm (+5.0) Tj T* ET
+BT 1 0 0 1 170.4094 225 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 215 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Smoking status is a modifiable lifestyle-related) Tj T* (risk-factor domain.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 195 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Physical activity) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 195 Tm (+6.0) Tj T* ET
+BT 1 0 0 1 170.4094 195 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 185 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Activity level is included because it is associated with) Tj T* (cardiometabolic health.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 165 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Alcohol use) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 165 Tm (+0.0) Tj T* ET
+BT 1 0 0 1 170.4094 165 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 155 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Alcohol use is represented only as a broad) Tj T* (behavioural domain.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 135 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Diet quality) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 135 Tm (+2.0) Tj T* ET
+BT 1 0 0 1 170.4094 135 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 125 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Diet quality is represented as a broad pattern, not a) Tj T* (nutritional assessment.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 105 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Diabetes status) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 105 Tm (+6.0) Tj T* ET
+BT 1 0 0 1 170.4094 105 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 95 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Diabetes status is associated with cardiometabolic) Tj T* (risk and should be clinically interpreted.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 75 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Systolic blood pressure) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 75 Tm (+5.0) Tj T* ET
+BT 1 0 0 1 170.4094 75 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 65 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Systolic blood pressure is included as a continuous) Tj T* (clinical risk-factor domain.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 45 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Cholesterol/HDL ratio) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 45 Tm (+3.3) Tj T* ET
+BT 1 0 0 1 170.4094 45 Tm (Modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 35 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (The cholesterol/HDL ratio is a simplified lipid marker) Tj T* (used in many risk discussions.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 6 15 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 2 Tm /F2 8 Tf 10 TL (Family history) Tj T* ET
+Q
+Q
+BT 1 0 0 1 113.7165 15 Tm (+8.0) Tj T* ET
+BT 1 0 0 1 170.4094 15 Tm (Non-modifiable) Tj T* ET
+q
+1 0 0 1 255.4488 5 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 12 Tm /F1 8 Tf 10 TL (Family history is a non-modifiable background) Tj T* (risk-factor domain.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.796078 .835294 .882353 RG
+.25 w
+n 0 292 m 453.5433 292 l S
+n 0 270 m 0 292 l S
+n 0 0 m 0 270 l S
+n 453.5433 270 m 453.5433 292 l S
+n 453.5433 0 m 453.5433 270 l S
+n 0 0 m 453.5433 0 l S
+n 0 270 m 453.5433 270 l S
+n 107.7165 270 m 107.7165 292 l S
+n 164.4094 270 m 164.4094 292 l S
+n 249.4488 270 m 249.4488 292 l S
+n 0 240 m 453.5433 240 l S
+n 0 210 m 453.5433 210 l S
+n 0 180 m 453.5433 180 l S
+n 0 150 m 453.5433 150 l S
+n 0 120 m 453.5433 120 l S
+n 0 90 m 453.5433 90 l S
+n 0 60 m 453.5433 60 l S
+n 0 30 m 453.5433 30 l S
+n 107.7165 0 m 107.7165 270 l S
+n 164.4094 0 m 164.4094 270 l S
+n 249.4488 0 m 249.4488 270 l S
+Q
+Q
+Q
+q
+1 0 0 1 48.51969 492.2047 cm
+Q
+q
+1 0 0 1 48.51969 462.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Interpretation) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 432.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 15 Tm /F1 9 Tf 12 TL (The model-estimated score sits in the elevated band. Several risk-factor points are present, so the output may be useful as a) Tj T* (structured conversation aid with a qualified clinician. The largest model drivers in this run were age, family history, bmi.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 420.2047 cm
+Q
+q
+1 0 0 1 48.51969 390.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 14 Tf 18 TL (Methodology and Limitations) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 348.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 27 Tm /F1 9 Tf 12 TL (The cardiovascular section is QRISK-inspired in the limited sense that it uses common cardiovascular risk-factor domains) Tj T* -0.025304 Tw (such as age, smoking, blood pressure, cholesterol ratio, diabetes, and family history. It is not the official QRISK algorithm and) Tj T* 0 Tw (does not estimate official 10-year QRISK.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 48.51969 300.2047 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 39 Tm /F1 9 Tf 12 TL (This tool is not a medical device and is not for clinical use. It does not diagnose, treat, prevent, or predict disease for an) Tj T* -0.027222 Tw (individual person. It does not replace a GP, clinician, pharmacist, or other qualified health professional. Users with symptoms,) Tj T* 0 Tw (health concerns, or questions about their individual risk should seek medical advice. Emergency symptoms require urgent) Tj T* (medical attention.) Tj T* ET
+Q
+Q
+ 
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000728 00000 n 
+0000000796 00000 n 
+0000001092 00000 n 
+0000001157 00000 n 
+0000008820 00000 n 
+trailer
+<<
+/ID 
+[<5d04cde4c8395e24ba9025fce1d54ac2><5d04cde4c8395e24ba9025fce1d54ac2>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
+startxref
+14741
+%%EOF

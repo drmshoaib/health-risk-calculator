@@ -1,287 +1,704 @@
-import io
-import numpy as np
-import pandas as pd
-import streamlit as st
-from risk_model import calculate_risk_score, calculate_qrisk_score
-from report_generator import generate_pdf
+"""Streamlit app for the Health Risk Calculator prototype."""
 
-# ---------- Page config ----------
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+from health_risk.config import (
+    DISCLAIMER_TEXT,
+    INTENDED_USE,
+    MODEL_VERSION,
+    QRISK_INSPIRATION_NOTE,
+    RISK_CATEGORIES,
+    VALID_ALCOHOL_USE,
+    VALID_DIABETES_STATUS,
+    VALID_DIET_QUALITY,
+    VALID_ETHNICITY,
+    VALID_PHYSICAL_ACTIVITY,
+    VALID_SEX,
+    VALID_SMOKING_STATUS,
+)
+from health_risk.models import HealthProfile, RiskAssessmentResult, ScenarioComparison
+from health_risk.report_generator import generate_csv_export, generate_pdf_report
+from health_risk.risk_engine import score_profile
+from health_risk.utils import profile_to_dict, result_to_dict
+from health_risk.validation import calculate_bmi, validate_profile
+
+
 st.set_page_config(
     page_title="Health Risk Calculator",
-    page_icon="🧠",
-    layout="wide"
+    page_icon=":material/monitor_heart:",
+    layout="wide",
 )
 
-# ---------- Header / Hero ----------
-st.markdown(
-    """
-    <div style="padding: 1.2rem; border-radius: 12px; background: linear-gradient(135deg,#f0f4ff,#ffffff); border:1px solid #e6ebff;">
-      <h1 style="margin:0;">🧠 Health Risk Calculator</h1>
-      <p style="margin-top:.5rem; font-size:1.05rem;">
-        Estimate your risk using simple inputs. Includes a general risk model and a simplified QRISK-style calculator, plus
-        clear explanations, healthy ranges, and a “what-if” explorer.
-      </p>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
 
-# ---------- Init session state ----------
-if "general_history" not in st.session_state:
-    st.session_state.general_history = []
-if "qrisk_history" not in st.session_state:
-    st.session_state.qrisk_history = []
+def default_profile() -> HealthProfile:
+    """Return the default demonstration profile."""
 
-# ---------- Tabs ----------
-tab1, tab2, tab3, tab4 = st.tabs([
-    "🩺 General Risk",
-    "📈 QRISK (Simplified)",
-    "🧪 What-If Explorer",
-    "📚 Info & References",
-])
-
-# ========== TAB 1: General Risk ==========
-with tab1:
-    st.subheader("General Risk Score")
-
-    cols = st.columns([1, 1, 1])
-    with cols[0]:
-        age = st.number_input(
-            "Age",
-            min_value=18, max_value=100, value=35, step=1,
-            help="Your age in years.",
-            key="age_general"
-        )
-    with cols[1]:
-        bmi = st.number_input(
-            "BMI",
-            min_value=15.0, max_value=60.0, value=24.5, step=0.1,
-            help="Body Mass Index. 18.5–24.9 is generally considered healthy.",
-            key="bmi_general"
-        )
-    with cols[2]:
-        smoker = st.selectbox(
-            "Smoker?",
-            ["No", "Yes"], index=0,
-            key="smoker_general"
-        ) == "Yes"
-        diabetic = st.selectbox(
-            "Diabetic?",
-            ["No", "Yes"], index=0,
-            key="diabetic_general"
-        ) == "Yes"
-
-    if st.button("🧮 Calculate General Risk", use_container_width=True, key="calc_general_btn"):
-        score, breakdown = calculate_risk_score(age, bmi, smoker, diabetic)
-
-        # Two-column result layout
-        c1, c2 = st.columns([1, 1])
-        with c1:
-            score_color = "green" if score < 30 else "orange" if score < 70 else "red"
-            st.markdown(
-                f"### 📊 Risk Score: <span style='color:{score_color};font-weight:700'>{score:.1f}</span> / 100",
-                unsafe_allow_html=True
-            )
-            st.progress(min(int(score), 100))
-            if score < 30:
-                st.success("Low risk")
-            elif score < 70:
-                st.warning("Moderate risk")
-            else:
-                st.error("High risk")
-
-        with c2:
-            st.markdown("### ✅ What this means")
-            if score < 30:
-                st.write("• Keep doing what works: balanced diet, regular activity, and routine checkups.")
-            elif score < 70:
-                st.write("• Consider lifestyle tweaks (nutrition, activity, weight management) and discuss screening with a clinician.")
-            else:
-                st.write("• Please consider a clinical review. Address smoking, weight, and glucose management with a professional.")
-
-        st.markdown("### 🧮 Contribution Breakdown")
-        df_breakdown = pd.DataFrame({
-            "Risk Factor": list(breakdown.keys()),
-            "Contribution": list(breakdown.values())
-        }).sort_values("Contribution", ascending=False)
-        st.dataframe(df_breakdown.style.format({"Contribution": "{:.1f}"}), use_container_width=True)
-
-        with st.expander("ℹ️ Healthy ranges & quick tips"):
-            st.markdown(
-                """
-                - **BMI**: 18.5–24.9 (consider a nutrition & activity plan if above range)  
-                - **Smoking**: Not smoking is strongly associated with lower long-term risk  
-                - **Blood sugar (diabetes)**: Aim for good glycaemic control per clinician advice  
-                - **General**: Sleep, stress, and regular checkups matter more than people think  
-                """
-            )
-
-        # Log history
-        st.session_state.general_history.append({
-            "Model": "General",
-            "Age": age,
-            "BMI": bmi,
-            "Smoker": smoker,
-            "Diabetic": diabetic,
-            "Score": round(score, 1)
-        })
-
-# ========== TAB 2: QRISK (Simplified) ==========
-with tab2:
-    st.subheader("QRISK-style Score (Simplified)")
-
-    c1, c2, c3 = st.columns([1, 1, 1])
-    with c1:
-        age2 = st.number_input(
-            "Age",
-            min_value=25, max_value=84, value=45, step=1,
-            key="age_qrisk"
-        )
-        gender = st.selectbox("Gender", ["Male", "Female"], key="gender_qrisk")
-    with c2:
-        ethnicity = st.selectbox("Ethnicity", ["White", "South Asian", "Black", "Other"], key="ethnicity_qrisk")
-        bp_treated = st.selectbox("On BP medication?", ["No", "Yes"], key="bp_qrisk") == "Yes"
-    with c3:
-        smoker2 = st.selectbox("Smoker?", ["No", "Yes"], key="smoker_qrisk") == "Yes"
-        diabetic2 = st.selectbox("Diabetic?", ["No", "Yes"], key="diabetic_qrisk") == "Yes"
-
-    chol_hdl_ratio = st.slider(
-        "Cholesterol / HDL Ratio",
-        2.0, 8.0, 4.5, 0.1,
-        help="A common lipid risk indicator used in many calculators.",
-        key="chol_ratio_qrisk"
+    return HealthProfile(
+        age=45,
+        sex="Female",
+        ethnicity="White / European",
+        height_cm=170.0,
+        weight_kg=76.0,
+        smoking_status="Never",
+        physical_activity="Moderate",
+        alcohol_use="None or within low-risk guidance",
+        diet_quality="Mixed",
+        diabetes_status="No",
+        systolic_bp=124,
+        cholesterol_ratio=4.2,
+        family_history=False,
+        existing_cvd=False,
     )
 
-    if st.button("📈 Calculate QRISK (Simplified)", use_container_width=True, key="calc_qrisk_btn"):
-        score2 = calculate_qrisk_score(age2, gender, ethnicity, smoker2, bp_treated, diabetic2, chol_hdl_ratio)
 
-        left, right = st.columns([1, 1])
-        with left:
-            st.markdown(f"### 🩺 Estimated 10-year risk: **{score2:.1f}%**")
-            bar_val = int(min(score2, 100))
-            st.progress(bar_val)
-            if score2 < 10:
-                st.success("Low 10-year risk (<10%)")
-            elif score2 < 20:
-                st.warning("Moderate 10-year risk (10–20%)")
-            else:
-                st.error("High 10-year risk (≥20%)")
+def initialise_state() -> None:
+    """Initialise Streamlit session state."""
 
-        with right:
-            st.markdown("### 🧭 Actions you can consider")
-            st.write(
-                "- Review blood pressure and lipids with your clinician\n"
-                "- Consider smoking cessation support if applicable\n"
-                "- Nutrition, activity, and weight management can significantly reduce risk"
-            )
+    if "profile" not in st.session_state:
+        st.session_state.profile = default_profile()
+    if "assessment" not in st.session_state:
+        st.session_state.assessment = score_profile(st.session_state.profile)
+    if "scenario" not in st.session_state:
+        st.session_state.scenario = None
+    if "history" not in st.session_state:
+        st.session_state.history = []
 
-        st.session_state.qrisk_history.append({
-            "Model": "QRISK",
-            "Age": age2,
-            "Gender": gender,
-            "Ethnicity": ethnicity,
-            "Smoker": smoker2,
-            "BP meds": bp_treated,
-            "Diabetic": diabetic2,
-            "Chol/HDL Ratio": chol_hdl_ratio,
-            "Score": round(score2, 1)
-        })
 
-# ========== TAB 3: What-If Explorer ==========
-with tab3:
-    st.subheader("What-If Explorer")
-    st.write("See how the **General** risk score changes with different ages and BMI values (holding smoking/diabetes fixed).")
+def inject_css() -> None:
+    """Add small, app-specific styling."""
 
-    w_cols = st.columns([1, 1, 1, 1])
-    with w_cols[0]:
-        base_age = st.number_input("Base Age", 18, 100, 40, key="whatif_age")
-    with w_cols[1]:
-        base_bmi = st.number_input("Base BMI", 15.0, 60.0, 27.0, step=0.1, key="whatif_bmi")
-    with w_cols[2]:
-        base_smoker = st.selectbox("Smoker (fixed)", ["No", "Yes"], key="whatif_smoker") == "Yes"
-    with w_cols[3]:
-        base_diabetic = st.selectbox("Diabetic (fixed)", ["No", "Yes"], key="whatif_diabetic") == "Yes"
-
-    # Generate curves
-    ages = np.arange(18, 101, 1)
-    scores_by_age = [calculate_risk_score(a, base_bmi, base_smoker, base_diabetic)[0] for a in ages]
-
-    bmis = np.arange(15.0, 45.1, 0.5)
-    scores_by_bmi = [calculate_risk_score(base_age, b, base_smoker, base_diabetic)[0] for b in bmis]
-
-    c_age, c_bmi = st.columns(2)
-    with c_age:
-        st.markdown("**Risk vs Age** (BMI fixed)")
-        df_age = pd.DataFrame({"Age": ages, "Risk Score": scores_by_age}).set_index("Age")
-        st.line_chart(df_age, height=260, use_container_width=True)
-
-    with c_bmi:
-        st.markdown("**Risk vs BMI** (Age fixed)")
-        df_bmi = pd.DataFrame({"BMI": bmis, "Risk Score": scores_by_bmi}).set_index("BMI")
-        st.line_chart(df_bmi, height=260, use_container_width=True)
-
-# ========== TAB 4: Info & References ==========
-with tab4:
-    st.subheader("Information, Limitations & References")
-
-    with st.expander("What is QRISK (in general terms)?", expanded=False):
-        st.write(
-            "QRISK-type tools estimate 10-year cardiovascular risk using demographics, clinical history, and lipid levels. "
-            "This app includes a simplified version for demonstration only."
-        )
-
-    with st.expander("What is Cholesterol/HDL Ratio?"):
-        st.write(
-            "It’s total cholesterol divided by HDL (the ‘good’ cholesterol). Higher ratios typically indicate higher risk."
-        )
-
-    with st.expander("Limitations"):
-        st.write(
-            "• This app is a demonstration and **not a medical device**.\n"
-            "• It uses simplified logic and may not reflect your personal clinical risk.\n"
-            "• Always seek professional medical advice for diagnosis or treatment."
-        )
-
-    st.markdown("### References & Further Reading")
     st.markdown(
         """
-        - NHS resources on cardiovascular risk and prevention  
-        - NICE guidance on lipid modification and cardiovascular risk assessment  
-        - Public information from respected health systems (e.g., academic hospitals, national health services)  
-        - Primary literature on risk factors and prevention strategies  
-        """.strip()
+        <style>
+        .main .block-container {
+            padding-top: 1.5rem;
+            padding-bottom: 2rem;
+        }
+        .hero {
+            border: 1px solid #dbe4ee;
+            border-radius: 8px;
+            padding: 1.2rem 1.3rem;
+            background: #f8fafc;
+        }
+        .hero h1 {
+            margin: 0;
+            color: #102033;
+            font-size: 2.1rem;
+            letter-spacing: 0;
+        }
+        .hero p {
+            color: #334155;
+            margin-bottom: 0;
+            max-width: 920px;
+        }
+        .notice {
+            border-left: 4px solid #0f766e;
+            background: #f0fdfa;
+            padding: 0.8rem 1rem;
+            border-radius: 6px;
+            color: #134e4a;
+        }
+        .safety {
+            border-left: 4px solid #b45309;
+            background: #fff7ed;
+            padding: 0.8rem 1rem;
+            border-radius: 6px;
+            color: #7c2d12;
+        }
+        .metric-card {
+            border: 1px solid #dbe4ee;
+            border-radius: 8px;
+            padding: 0.95rem;
+            background: #ffffff;
+            min-height: 108px;
+        }
+        .metric-card .label {
+            color: #64748b;
+            font-size: 0.84rem;
+            margin-bottom: 0.25rem;
+        }
+        .metric-card .value {
+            color: #0f172a;
+            font-size: 1.55rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .metric-card .caption {
+            color: #475569;
+            font-size: 0.84rem;
+            margin-top: 0.35rem;
+        }
+        .band {
+            border-radius: 6px;
+            padding: 0.55rem 0.75rem;
+            color: #ffffff;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .small-muted {
+            color: #64748b;
+            font-size: 0.88rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
-# ========== Footer: History + Export ==========
-st.markdown("---")
-st.subheader("📊 Session History & Export")
-all_data = st.session_state.general_history + st.session_state.qrisk_history
-if all_data:
-    df_all = pd.DataFrame(all_data)
-    st.dataframe(df_all, use_container_width=True)
 
-    # CSV export
-    csv_buf = io.StringIO()
-    df_all.to_csv(csv_buf, index=False)
-    st.download_button(
-        "📥 Download All Results (CSV)",
-        data=csv_buf.getvalue(),
-        file_name="all_risk_scores.csv",
-        mime="text/csv",
-        key="download_csv_btn"
+def render_landing() -> None:
+    st.markdown(
+        """
+        <div class="hero">
+          <h1>Health Risk Calculator</h1>
+          <p>
+            An explainable Streamlit prototype for transparent lifestyle and
+            cardiometabolic risk-factor assessment. It demonstrates validated
+            inputs, deterministic risk-factor scoring, contribution analysis,
+            scenario comparison, and PDF/CSV export.
+          </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write("")
+    st.markdown(f"<div class='notice'><strong>Intended use:</strong> {INTENDED_USE}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='safety'>{DISCLAIMER_TEXT}</div>", unsafe_allow_html=True)
+
+
+def render_metric_card(label: str, value: str, caption: str = "") -> None:
+    st.markdown(
+        f"""
+        <div class="metric-card">
+          <div class="label">{label}</div>
+          <div class="value">{value}</div>
+          <div class="caption">{caption}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    # PDF export (last record)
-    latest = all_data[-1]
-    if st.button("🖨️ Export Last Result as PDF", key="export_pdf_btn"):
-        filename = generate_pdf(latest)
-        with open(filename, "rb") as f:
-            st.download_button(
-                "📄 Download PDF Report",
-                f,
-                file_name=filename,
-                mime="application/pdf",
-                key="download_pdf_btn"
+
+def render_score_dashboard(profile: HealthProfile, result: RiskAssessmentResult) -> None:
+    category_color = category_colour(result.category)
+    cols = st.columns(4)
+    with cols[0]:
+        render_metric_card("Risk score", f"{result.normalised_score:.1f} / 100", result.confidence_note)
+    with cols[1]:
+        st.markdown(
+            f"""
+            <div class="metric-card">
+              <div class="label">Risk band</div>
+              <div class="value"><span class="band" style="background:{category_color};">{result.category}</span></div>
+              <div class="caption">{result.category_description}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with cols[2]:
+        render_metric_card("Calculated BMI", f"{profile.bmi:.1f}", "Derived from height and weight.")
+    with cols[3]:
+        render_metric_card("Top drivers", str(len(result.top_drivers)), "Positive scoring factors in this run.")
+
+    st.progress(int(result.normalised_score), text=f"Model score: {result.normalised_score:.1f} / 100")
+    if result.warnings:
+        for warning in result.warnings:
+            st.warning(warning)
+
+    st.subheader("Plain-English Interpretation")
+    st.write(result.interpretation)
+
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Key model drivers**")
+        if result.top_drivers:
+            for driver in result.top_drivers[:4]:
+                st.write(f"- {driver.factor}: {driver.points:+.1f} points")
+        else:
+            st.write("No positive scoring factors were returned for this profile.")
+    with right:
+        st.markdown("**Modifiable factor domains**")
+        if result.modifiable_drivers:
+            for driver in result.modifiable_drivers[:4]:
+                st.write(f"- {driver.factor}: {driver.points:+.1f} points")
+        else:
+            st.write("No positive modifiable drivers were returned for this profile.")
+
+
+def render_profile_form() -> None:
+    profile: HealthProfile = st.session_state.profile
+
+    with st.form("risk_profile_form"):
+        st.subheader("Demographics")
+        d1, d2, d3 = st.columns(3)
+        with d1:
+            age = st.number_input("Age", min_value=18, max_value=84, value=profile.age, step=1)
+        with d2:
+            sex = st.selectbox("Sex", VALID_SEX, index=VALID_SEX.index(profile.sex))
+        with d3:
+            ethnicity = st.selectbox(
+                "Ethnicity/background",
+                VALID_ETHNICITY,
+                index=VALID_ETHNICITY.index(profile.ethnicity),
+                help="Used only as a broad demonstration input, not as a personalised clinical estimate.",
             )
 
-st.caption("© 2025 — Educational demo only. Not for clinical use.")
+        st.subheader("Body Metrics")
+        b1, b2, b3 = st.columns(3)
+        with b1:
+            height_cm = st.number_input("Height (cm)", min_value=120.0, max_value=220.0, value=profile.height_cm, step=0.5)
+        with b2:
+            weight_kg = st.number_input("Weight (kg)", min_value=35.0, max_value=250.0, value=profile.weight_kg, step=0.5)
+        with b3:
+            bmi = calculate_bmi(height_cm, weight_kg)
+            st.metric("Calculated BMI", f"{bmi:.1f}")
+
+        st.subheader("Lifestyle")
+        l1, l2, l3, l4 = st.columns(4)
+        with l1:
+            smoking_status = st.selectbox(
+                "Smoking status",
+                VALID_SMOKING_STATUS,
+                index=VALID_SMOKING_STATUS.index(profile.smoking_status),
+            )
+        with l2:
+            physical_activity = st.selectbox(
+                "Physical activity",
+                VALID_PHYSICAL_ACTIVITY,
+                index=VALID_PHYSICAL_ACTIVITY.index(profile.physical_activity),
+            )
+        with l3:
+            alcohol_use = st.selectbox(
+                "Alcohol use",
+                VALID_ALCOHOL_USE,
+                index=VALID_ALCOHOL_USE.index(profile.alcohol_use),
+            )
+        with l4:
+            diet_quality = st.selectbox(
+                "Diet quality",
+                VALID_DIET_QUALITY,
+                index=VALID_DIET_QUALITY.index(profile.diet_quality),
+            )
+
+        st.subheader("Clinical Risk-Factor Domains")
+        c1, c2, c3, c4 = st.columns(4)
+        with c1:
+            diabetes_status = st.selectbox(
+                "Diabetes status",
+                VALID_DIABETES_STATUS,
+                index=VALID_DIABETES_STATUS.index(profile.diabetes_status),
+            )
+        with c2:
+            systolic_bp = st.number_input(
+                "Systolic BP (mmHg)",
+                min_value=80,
+                max_value=240,
+                value=profile.systolic_bp,
+                step=1,
+            )
+        with c3:
+            cholesterol_ratio = st.number_input(
+                "Cholesterol/HDL ratio",
+                min_value=1.5,
+                max_value=10.0,
+                value=profile.cholesterol_ratio,
+                step=0.1,
+            )
+        with c4:
+            family_history = st.checkbox(
+                "Premature CVD family history",
+                value=profile.family_history,
+                help="First-degree family history is represented as a broad background risk domain.",
+            )
+
+        existing_cvd = st.checkbox(
+            "Existing cardiovascular disease",
+            value=profile.existing_cvd,
+            help="Selecting this adds a warning because primary-prevention style scores are not designed for established disease.",
+        )
+
+        submitted = st.form_submit_button("Run Assessment", use_container_width=True)
+
+    new_profile = HealthProfile(
+        age=int(age),
+        sex=sex,
+        ethnicity=ethnicity,
+        height_cm=float(height_cm),
+        weight_kg=float(weight_kg),
+        smoking_status=smoking_status,
+        physical_activity=physical_activity,
+        alcohol_use=alcohol_use,
+        diet_quality=diet_quality,
+        diabetes_status=diabetes_status,
+        systolic_bp=int(systolic_bp),
+        cholesterol_ratio=float(cholesterol_ratio),
+        family_history=bool(family_history),
+        existing_cvd=bool(existing_cvd),
+    )
+
+    issues = validate_profile(new_profile)
+    if issues:
+        for issue in issues:
+            st.error(issue)
+        return
+
+    if submitted:
+        result = score_profile(new_profile)
+        st.session_state.profile = new_profile
+        st.session_state.assessment = result
+        st.session_state.scenario = None
+        st.session_state.history.append(
+            {
+                **profile_to_dict(new_profile),
+                **result_to_dict(result),
+            }
+        )
+        st.success("Assessment updated.")
+
+
+def render_breakdown(result: RiskAssessmentResult) -> None:
+    data = contribution_frame(result)
+    st.plotly_chart(contribution_bar_chart(data), use_container_width=True)
+
+    grouped = (
+        data.assign(group=data["modifiable"].map({True: "Modifiable", False: "Non-modifiable"}))
+        .groupby("group", as_index=False)["positive_points"]
+        .sum()
+    )
+    st.plotly_chart(grouped_contribution_chart(grouped), use_container_width=True)
+
+    display = data[["factor", "points", "direction", "modifiable", "explanation"]].rename(
+        columns={
+            "factor": "Factor",
+            "points": "Points",
+            "direction": "Direction",
+            "modifiable": "Modifiable",
+            "explanation": "Model explanation",
+        }
+    )
+    st.dataframe(display, use_container_width=True, hide_index=True)
+
+
+def contribution_frame(result: RiskAssessmentResult) -> pd.DataFrame:
+    rows = [
+        {
+            "factor": item.factor,
+            "points": item.points,
+            "positive_points": max(item.points, 0.0),
+            "direction": item.direction,
+            "modifiable": item.modifiable,
+            "explanation": item.explanation,
+        }
+        for item in result.factor_contributions
+    ]
+    return pd.DataFrame(rows).sort_values("points", ascending=True)
+
+
+def contribution_bar_chart(data: pd.DataFrame) -> go.Figure:
+    chart = px.bar(
+        data,
+        x="points",
+        y="factor",
+        color="direction",
+        orientation="h",
+        color_discrete_map={
+            "risk": "#b45309",
+            "protective": "#2f7d5c",
+            "neutral": "#64748b",
+        },
+        labels={"points": "Score contribution", "factor": "Risk-factor domain"},
+        title="Risk-Factor Contribution Analysis",
+    )
+    chart.update_layout(height=480, legend_title_text="", margin=dict(l=10, r=10, t=60, b=10))
+    chart.add_vline(x=0, line_width=1, line_color="#475569")
+    return chart
+
+
+def grouped_contribution_chart(data: pd.DataFrame) -> go.Figure:
+    chart = px.bar(
+        data,
+        x="group",
+        y="positive_points",
+        color="group",
+        color_discrete_map={"Modifiable": "#0f766e", "Non-modifiable": "#475569"},
+        labels={"positive_points": "Positive contribution points", "group": "Factor type"},
+        title="Modifiable vs Non-Modifiable Contribution",
+    )
+    chart.update_layout(height=320, showlegend=False, margin=dict(l=10, r=10, t=60, b=10))
+    return chart
+
+
+def render_scenario_explorer() -> None:
+    profile: HealthProfile = st.session_state.profile
+    baseline: RiskAssessmentResult = st.session_state.assessment
+
+    st.write(
+        "Compare the current profile with a changed scenario. This shows a "
+        "model-estimated change, not a guaranteed or clinically calibrated risk reduction."
+    )
+
+    with st.form("scenario_form"):
+        s1, s2, s3, s4 = st.columns(4)
+        with s1:
+            scenario_smoking = st.selectbox(
+                "Scenario smoking status",
+                VALID_SMOKING_STATUS,
+                index=VALID_SMOKING_STATUS.index("Never" if profile.smoking_status.startswith("Current") else profile.smoking_status),
+            )
+        with s2:
+            target_weight = st.number_input(
+                "Scenario weight (kg)",
+                min_value=35.0,
+                max_value=250.0,
+                value=float(profile.weight_kg),
+                step=0.5,
+            )
+        with s3:
+            scenario_bp = st.number_input(
+                "Scenario systolic BP",
+                min_value=80,
+                max_value=240,
+                value=int(profile.systolic_bp),
+                step=1,
+            )
+        with s4:
+            scenario_activity = st.selectbox(
+                "Scenario activity",
+                VALID_PHYSICAL_ACTIVITY,
+                index=VALID_PHYSICAL_ACTIVITY.index(
+                    "Moderate" if profile.physical_activity in {"Low", "Very low"} else profile.physical_activity
+                ),
+            )
+        run = st.form_submit_button("Compare Scenario", use_container_width=True)
+
+    scenario_profile = replace(
+        profile,
+        smoking_status=scenario_smoking,
+        weight_kg=float(target_weight),
+        systolic_bp=int(scenario_bp),
+        physical_activity=scenario_activity,
+    )
+    scenario_result = score_profile(scenario_profile)
+    comparison = ScenarioComparison(
+        baseline_profile=profile,
+        scenario_profile=scenario_profile,
+        baseline_result=baseline,
+        scenario_result=scenario_result,
+    )
+    if run:
+        st.session_state.scenario = comparison
+
+    comparison = st.session_state.scenario or comparison
+    delta = comparison.delta_score
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        render_metric_card("Current score", f"{comparison.baseline_result.normalised_score:.1f} / 100")
+    with c2:
+        render_metric_card("Scenario score", f"{comparison.scenario_result.normalised_score:.1f} / 100")
+    with c3:
+        render_metric_card("Model-estimated change", f"{delta:+.1f} points", "Negative means lower model score.")
+
+    comparison_data = pd.DataFrame(
+        {
+            "Profile": ["Current", comparison.label],
+            "Score": [
+                comparison.baseline_result.normalised_score,
+                comparison.scenario_result.normalised_score,
+            ],
+        }
+    )
+    chart = px.bar(
+        comparison_data,
+        x="Profile",
+        y="Score",
+        color="Profile",
+        color_discrete_map={"Current": "#475569", comparison.label: "#0f766e"},
+        range_y=[0, 100],
+        title="Current vs Scenario Score",
+    )
+    chart.update_layout(height=360, showlegend=False, margin=dict(l=10, r=10, t=60, b=10))
+    st.plotly_chart(chart, use_container_width=True)
+
+
+def render_report_export() -> None:
+    profile: HealthProfile = st.session_state.profile
+    result: RiskAssessmentResult = st.session_state.assessment
+    scenario = st.session_state.scenario
+
+    st.subheader("Current Export Package")
+    st.write("Exports include inputs, outputs, factor contributions, model version, and safety wording.")
+
+    pdf_bytes = generate_pdf_report(profile, result, scenario)
+    csv_text = generate_csv_export(profile, result, scenario)
+
+    d1, d2 = st.columns(2)
+    with d1:
+        st.download_button(
+            "Download PDF Report",
+            data=pdf_bytes,
+            file_name="health_risk_report.pdf",
+            mime="application/pdf",
+            use_container_width=True,
+        )
+    with d2:
+        st.download_button(
+            "Download CSV Export",
+            data=csv_text,
+            file_name="health_risk_export.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
+
+    if st.session_state.history:
+        st.subheader("Session History")
+        st.dataframe(pd.DataFrame(st.session_state.history), use_container_width=True, hide_index=True)
+    else:
+        st.caption("Session history will appear after you run an assessment.")
+
+
+def render_methodology() -> None:
+    st.subheader("Methodology")
+    st.write(
+        "The model is a transparent weighted point score. Positive points increase "
+        "the demonstration score and negative points represent protective or "
+        "lower-risk factors. The final score is bounded to 0-100."
+    )
+    st.code("BMI = weight_kg / (height_m ** 2)", language="text")
+    st.write(QRISK_INSPIRATION_NOTE)
+
+    st.markdown("**Risk bands**")
+    bands = pd.DataFrame(
+        [
+            {
+                "Band": item["name"],
+                "Minimum": item["min"],
+                "Maximum": item["max"],
+                "Meaning": item["description"],
+            }
+            for item in RISK_CATEGORIES
+        ]
+    )
+    st.dataframe(bands, use_container_width=True, hide_index=True)
+
+    st.markdown("**Model governance note**")
+    st.write(
+        "Weights are heuristic demonstration values held in health_risk/config.py. "
+        "They are intended for explainability and software demonstration, not for "
+        "clinical calibration or individual medical prediction."
+    )
+
+
+def render_limitations() -> None:
+    st.subheader("Limitations and Safe Use")
+    st.markdown(f"<div class='safety'>{DISCLAIMER_TEXT}</div>", unsafe_allow_html=True)
+    st.write(
+        "- Not a medical device and not for clinical use.\n"
+        "- Not the official QRISK algorithm and not a 10-year clinical risk estimate.\n"
+        "- Does not include deprivation, medication history, full comorbidity coding, lab uncertainty, or longitudinal outcomes.\n"
+        "- Uses broad categories and heuristic weights, so results should be treated as educational demonstrations.\n"
+        "- Scenario outputs are model-estimated comparisons and do not guarantee individual benefit."
+    )
+
+
+def render_sidebar() -> str:
+    st.sidebar.title("Health Risk Calculator")
+    section = st.sidebar.radio(
+        "Navigation",
+        (
+            "Overview",
+            "Risk Assessment",
+            "Risk Factor Breakdown",
+            "Scenario Explorer",
+            "Report & Export",
+            "Methodology",
+            "Limitations",
+        ),
+    )
+
+    st.sidebar.divider()
+    st.sidebar.caption("Model")
+    st.sidebar.write(f"Version: {MODEL_VERSION}")
+    st.sidebar.write("Simplified cardiovascular risk prototype")
+
+    st.sidebar.divider()
+    with st.sidebar.expander("About this prototype", expanded=False):
+        st.write(INTENDED_USE)
+        st.write(QRISK_INSPIRATION_NOTE)
+
+    with st.sidebar.expander("Disclaimer", expanded=False):
+        st.write(DISCLAIMER_TEXT)
+
+    st.sidebar.divider()
+    st.sidebar.caption("Export options")
+    st.sidebar.download_button(
+        "PDF",
+        data=generate_pdf_report(
+            st.session_state.profile,
+            st.session_state.assessment,
+            st.session_state.scenario,
+        ),
+        file_name="health_risk_report.pdf",
+        mime="application/pdf",
+        use_container_width=True,
+    )
+    st.sidebar.download_button(
+        "CSV",
+        data=generate_csv_export(
+            st.session_state.profile,
+            st.session_state.assessment,
+            st.session_state.scenario,
+        ),
+        file_name="health_risk_export.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )
+    return section
+
+
+def category_colour(category_name: str) -> str:
+    for category in RISK_CATEGORIES:
+        if category["name"] == category_name:
+            return str(category["color"])
+    return "#475569"
+
+
+def main() -> None:
+    initialise_state()
+    inject_css()
+    section = render_sidebar()
+
+    if section == "Overview":
+        render_landing()
+        st.subheader("Current Demonstration Snapshot")
+        render_score_dashboard(st.session_state.profile, st.session_state.assessment)
+    elif section == "Risk Assessment":
+        st.title("Risk Assessment")
+        render_profile_form()
+        render_score_dashboard(st.session_state.profile, st.session_state.assessment)
+    elif section == "Risk Factor Breakdown":
+        st.title("Risk Factor Breakdown")
+        render_breakdown(st.session_state.assessment)
+    elif section == "Scenario Explorer":
+        st.title("Scenario Explorer")
+        render_scenario_explorer()
+    elif section == "Report & Export":
+        st.title("Report & Export")
+        render_report_export()
+    elif section == "Methodology":
+        st.title("Methodology")
+        render_methodology()
+    else:
+        st.title("Limitations")
+        render_limitations()
+
+    st.caption("Educational demonstration only. Not for clinical use. Not a medical device.")
+
+
+if __name__ == "__main__":
+    main()

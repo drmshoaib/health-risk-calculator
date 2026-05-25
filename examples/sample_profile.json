@@ -1,0 +1,16 @@
+{
+  "age": 52,
+  "sex": "Male",
+  "ethnicity": "South Asian",
+  "height_cm": 172.0,
+  "weight_kg": 88.0,
+  "smoking_status": "Former",
+  "physical_activity": "Low",
+  "alcohol_use": "None or within low-risk guidance",
+  "diet_quality": "Mixed",
+  "diabetes_status": "Prediabetes",
+  "systolic_bp": 138,
+  "cholesterol_ratio": 5.1,
+  "family_history": true,
+  "existing_cvd": false
+}

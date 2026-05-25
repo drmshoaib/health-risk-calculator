@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it using the metadata below."
+title: "Health Risk Calculator"
+authors:
+  - family-names: "Shoaib"
+    given-names: "Muhammad"
+    name: "Dr. Muhammad Shoaib"
+version: "0.3.0"
+date-released: "2026-05-25"
+license: "MIT"
+repository-code: "https://github.com/drmshoaib/health-risk-calculator"
