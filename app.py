@@ -78,8 +78,51 @@ def inject_css() -> None:
         """
         <style>
         .main .block-container {
-            padding-top: 1.5rem;
+            padding-top: 0.5rem;
             padding-bottom: 2rem;
+        }
+        .top-banner {
+            background: linear-gradient(120deg, #0f4c75 0%, #1565a7 45%, #0d7da8 100%);
+            border-radius: 10px;
+            padding: 1.1rem 1.6rem 1.0rem 1.6rem;
+            margin-bottom: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .top-banner .banner-icon {
+            font-size: 2.4rem;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .top-banner .banner-title {
+            color: #ffffff;
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin: 0 0 0.1rem 0;
+            letter-spacing: -0.01em;
+        }
+        .top-banner .banner-subtitle {
+            color: #bfdbfe;
+            font-size: 0.93rem;
+            margin: 0;
+        }
+        .top-banner .banner-badges {
+            margin-left: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.3rem;
+            flex-shrink: 0;
+        }
+        .banner-badge {
+            background: rgba(255,255,255,0.15);
+            color: #e0f2fe;
+            border-radius: 99px;
+            padding: 0.18rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
         }
         .hero {
             border: 1px solid #dbe4ee;
@@ -146,30 +189,145 @@ def inject_css() -> None:
             color: #64748b;
             font-size: 0.88rem;
         }
+        .step-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        .step-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            background: #ffffff;
+        }
+        .step-card .step-num {
+            display: inline-block;
+            background: #1565a7;
+            color: #ffffff;
+            border-radius: 99px;
+            width: 1.55rem;
+            height: 1.55rem;
+            text-align: center;
+            line-height: 1.55rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+        .step-card .step-title {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 0.94rem;
+            margin-bottom: 0.2rem;
+        }
+        .step-card .step-desc {
+            color: #475569;
+            font-size: 0.84rem;
+            margin: 0;
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
 
+def render_banner() -> None:
+    """Render the professional top banner shown on every page."""
+    st.markdown(
+        f"""
+        <div class="top-banner">
+          <div class="banner-icon">&#129728;</div>
+          <div>
+            <div class="banner-title">Health Risk Calculator</div>
+            <div class="banner-subtitle">
+              Explainable cardiometabolic risk-factor prototype &nbsp;&middot;&nbsp;
+              Transparent scoring &nbsp;&middot;&nbsp; Educational use only
+            </div>
+          </div>
+          <div class="banner-badges">
+            <span class="banner-badge">Model {MODEL_VERSION}</span>
+            <span class="banner-badge">Not a medical device</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_landing() -> None:
+    st.markdown(f"<div class='notice'><strong>Intended use:</strong> {INTENDED_USE}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='safety'>{DISCLAIMER_TEXT}</div>", unsafe_allow_html=True)
+
+    st.write("")
+    st.subheader("How to use this app")
+    st.markdown(
+        "Work through the pages in order using the **sidebar on the left**. "
+        "Each page builds on the previous one.",
+        unsafe_allow_html=False,
+    )
+
     st.markdown(
         """
-        <div class="hero">
-          <h1>Health Risk Calculator</h1>
-          <p>
-            An explainable Streamlit prototype for transparent lifestyle and
-            cardiometabolic risk-factor assessment. It demonstrates validated
-            inputs, deterministic risk-factor scoring, contribution analysis,
-            scenario comparison, and PDF/CSV export.
-          </p>
+        <div class="step-grid">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-title">Risk Assessment</div>
+            <p class="step-desc">
+              Enter your health profile across four sections: Demographics, Body Metrics,
+              Lifestyle, and Clinical. Click <strong>Run Assessment</strong> to generate
+              your demonstration score.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-title">Risk Factor Breakdown</div>
+            <p class="step-desc">
+              See exactly how each factor contributes to your score. A contribution chart
+              shows risk-increasing and protective factors. A table gives the full
+              explanation for every domain.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-title">Scenario Explorer</div>
+            <p class="step-desc">
+              Try a &ldquo;what-if&rdquo; scenario: change smoking status, weight,
+              blood pressure, or activity level and see the model&rsquo;s estimated
+              before-and-after score comparison.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <div class="step-title">Report &amp; Export</div>
+            <p class="step-desc">
+              Download a PDF report (profile summary, score, top drivers, methodology,
+              and disclaimer) or a CSV flat file for further analysis.
+              Session history is also shown here.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">5</div>
+            <div class="step-title">Methodology</div>
+            <p class="step-desc">
+              Read how the score is calculated: the additive point formula, BMI
+              derivation, risk band thresholds, and a governance note about the
+              heuristic weights.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">6</div>
+            <div class="step-title">Limitations</div>
+            <p class="step-desc">
+              Understand what this model does <em>not</em> do: it is not clinically
+              calibrated, not the official QRISK algorithm, and not a substitute
+              for professional medical advice.
+            </p>
+          </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
     st.write("")
-    st.markdown(f"<div class='notice'><strong>Intended use:</strong> {INTENDED_USE}</div>", unsafe_allow_html=True)
-    st.markdown(f"<div class='safety'>{DISCLAIMER_TEXT}</div>", unsafe_allow_html=True)
 
 
 def render_metric_card(label: str, value: str, caption: str = "") -> None:
@@ -672,6 +830,7 @@ def main() -> None:
     initialise_state()
     inject_css()
     section = render_sidebar()
+    render_banner()
 
     if section == "Overview":
         render_landing()
