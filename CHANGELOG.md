@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 - 2026-12-25
+
+- Rebuilt the front end as a full-width, consumer-facing page: a hero with a
+  call to action, the questions and the result side by side, cards for what is
+  behind the estimate and what would lower it, the risk-by-age chart, a short
+  explanation of the model and common questions.
+- Rewrote the page in plain language and moved the equations and working into
+  an expander.
+- Added suggested changes with links to NHS advice, a note while example
+  answers are shown, and a fixed result bar at phone width.
+
 ## 0.4.0 - 2026-12-25
 
 - Replaced the heuristic point score with SCORE2 (Eur Heart J 2021;42:2439),

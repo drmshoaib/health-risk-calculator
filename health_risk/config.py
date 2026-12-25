@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 MODEL_NAME = "SCORE2"
 MODEL_FULL_NAME = "SCORE2 10-year cardiovascular risk (European Society of Cardiology, 2021)"
-MODEL_VERSION = "0.4.0"
+MODEL_VERSION = "0.4.1"
 MODEL_CITATION = (
     "SCORE2 working group and ESC Cardiovascular Risk Collaboration. SCORE2 risk "
     "prediction algorithms: new models to estimate 10-year risk of cardiovascular "

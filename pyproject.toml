@@ -1,6 +1,6 @@
 [project]
 name = "health-risk-calculator"
-version = "0.4.0"
+version = "0.4.1"
 description = "SCORE2 10-year cardiovascular risk calculator with an exact breakdown of each estimate."
 readme = "readme.md"
 requires-python = ">=3.10"

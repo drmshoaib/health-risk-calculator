@@ -1,12 +1,6 @@
 # Screenshots
 
-`overview.png` shows the top of the page with the "Smoker, 50" example loaded.
-
-Useful further captures:
-
-- The "What drives it" tab.
-- The "What if" tab with a scenario set.
-- The "Across ages" tab.
-- The page at phone width.
+- `overview.png` shows the top of the page at 1440 px wide.
+- `calculator.png` shows the questions and the result with the "50, smoker" example loaded.
 
 Use only the built-in example profiles in screenshots.

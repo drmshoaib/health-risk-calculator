@@ -8,23 +8,26 @@ A calculator for 10-year cardiovascular risk that shows its working. It applies 
 
 Live demo: [health-risk-calculator.streamlit.app](https://health-risk-calculator.streamlit.app)
 
-![The calculator with the worked example from the SCORE2 paper](assets/screenshots/overview.png)
+![The top of the page](assets/screenshots/overview.png)
+
+![The questions and the result for the worked example from the SCORE2 paper](assets/screenshots/calculator.png)
 
 > This is an educational tool. It is not a medical device and does not replace a clinical assessment. The estimate describes a group of people with similar measurements, not a prediction for one person.
 
 ## What it does
 
-The app takes six inputs: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol, plus the SCORE2 risk region. It returns the 10-year risk of a first fatal or non-fatal heart attack or stroke, and then:
+The app asks six questions: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol, plus the SCORE2 risk region. It returns the 10-year risk of a first fatal or non-fatal heart attack or stroke, and then:
 
 - places the estimate in the ESC 2021 category for the person's age;
-- compares it with a person of the same age and sex at reference levels;
-- shows how many percentage points each input adds or removes;
-- lets the user change smoking, blood pressure and cholesterol and compare the two estimates;
-- plots the estimate for the same measurements at every age from 40 to 69;
+- compares it with a person of the same age and sex at ideal levels;
+- shows how many percentage points each answer adds or removes;
+- shows the estimate after stopping smoking, a 10 mmHg lower blood pressure and a 1 mmol/L lower cholesterol, with links to NHS advice;
+- lets the user set their own changes and compare the two estimates;
+- plots the estimate for the same answers at every age from 40 to 69;
 - lays out the calculation step by step, with the published coefficients;
 - exports the result as a PDF or CSV.
 
-Cholesterol can be entered in mmol/L or mg/dL. The app holds inputs in the browser session only and does not save them.
+The page is written for the public. The equations and working sit behind a "The science" expander. Cholesterol can be entered in mmol/L or mg/dL. The app holds answers in the server session while the page is open and does not store them.
 
 ## The model
 
@@ -84,7 +87,7 @@ c_i = scale2 * (b_i + b_i_age * a) * (x_i - x_i_ref)
 
 and the terms sum exactly to `cloglog(r) - cloglog(r_ref)`. `exp(c_i)` is the multiplier the app reports for each input. The app also reports the estimate with one input alone moved to its reference level, which is easier to read but does not add up exactly.
 
-The reference person is a non-smoker with systolic blood pressure 120 mmHg, total cholesterol 4.0 mmol/L and HDL cholesterol 1.3 mmol/L, the model's centring value for HDL. This choice belongs to the app and is not part of SCORE2; it is set in `REFERENCE_LEVELS`.
+The reference person is a non-smoker with systolic blood pressure 120 mmHg, total cholesterol 4.0 mmol/L and HDL cholesterol 1.3 mmol/L, the model's centring value for HDL. This choice belongs to the app and is not part of SCORE2; it is set in `REFERENCE_LEVELS`. The page calls these the ideal levels.
 
 ## Verification
 
@@ -171,7 +174,7 @@ reports/sample_risk_report.pdf
   title   = {Health Risk Calculator: SCORE2 with an exact breakdown of each estimate},
   year    = {2026},
   url     = {https://github.com/drmshoaib/health-risk-calculator},
-  version = {0.4.0}
+  version = {0.4.1}
 }
 ```
 
