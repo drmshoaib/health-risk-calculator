@@ -139,27 +139,97 @@ VALID_SEX = ("Female", "Male")
 VALID_REGIONS = tuple(CALIBRATION)
 DEFAULT_REGION = "Low"
 
-# The paper assigns each country to a region by its cardiovascular mortality.
-# The low-risk list is reproduced here because it contains the United Kingdom;
-# the app points users elsewhere to the paper for their own country.
-LOW_RISK_COUNTRIES = (
-    "Belgium",
-    "Denmark",
-    "France",
-    "Israel",
-    "Luxembourg",
-    "Netherlands",
-    "Norway",
-    "Spain",
-    "Switzerland",
-    "United Kingdom",
-)
+# SCORE2 assigns each country to a region by its cardiovascular mortality. The
+# lists are those in the 2021 ESC prevention guideline (Eur Heart J
+# 2021;42:3227, Figure 3), which uses the SCORE2 calibration above. Names are
+# the common English ones.
+REGION_COUNTRIES: dict[str, tuple[str, ...]] = {
+    "Low": (
+        "Belgium",
+        "Denmark",
+        "France",
+        "Israel",
+        "Luxembourg",
+        "Netherlands",
+        "Norway",
+        "Spain",
+        "Switzerland",
+        "United Kingdom",
+    ),
+    "Moderate": (
+        "Austria",
+        "Cyprus",
+        "Finland",
+        "Germany",
+        "Greece",
+        "Iceland",
+        "Ireland",
+        "Italy",
+        "Malta",
+        "Portugal",
+        "San Marino",
+        "Slovenia",
+        "Sweden",
+    ),
+    "High": (
+        "Albania",
+        "Bosnia and Herzegovina",
+        "Croatia",
+        "Czech Republic",
+        "Estonia",
+        "Hungary",
+        "Kazakhstan",
+        "Poland",
+        "Slovakia",
+        "Turkey",
+    ),
+    "Very high": (
+        "Algeria",
+        "Armenia",
+        "Azerbaijan",
+        "Belarus",
+        "Bulgaria",
+        "Egypt",
+        "Georgia",
+        "Kyrgyzstan",
+        "Latvia",
+        "Lebanon",
+        "Libya",
+        "Lithuania",
+        "Moldova",
+        "Montenegro",
+        "Morocco",
+        "North Macedonia",
+        "Romania",
+        "Russia",
+        "Serbia",
+        "Syria",
+        "Tunisia",
+        "Ukraine",
+        "Uzbekistan",
+    ),
+}
+LOW_RISK_COUNTRIES = REGION_COUNTRIES["Low"]
+COUNTRY_REGIONS: dict[str, str] = {
+    country: region for region, countries in REGION_COUNTRIES.items() for country in countries
+}
+COUNTRIES = tuple(sorted(COUNTRY_REGIONS))
+DEFAULT_COUNTRY = "United Kingdom"
+# Offered after the countries, for people who live somewhere SCORE2 does not cover.
+OTHER_COUNTRY = "Another country"
 
 REGION_LABELS = {
     "Low": "Low-risk region (includes the UK)",
     "Moderate": "Moderate-risk region",
     "High": "High-risk region",
     "Very high": "Very-high-risk region",
+}
+# How the page describes a country's group to the person answering.
+REGION_GROUPS = {
+    "Low": "low-risk",
+    "Moderate": "moderate-risk",
+    "High": "high-risk",
+    "Very high": "very-high-risk",
 }
 
 AGE_RANGE = (40, 69)

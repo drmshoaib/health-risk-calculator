@@ -16,7 +16,7 @@ Live demo: [health-risk-calculator.streamlit.app](https://health-risk-calculator
 
 ## What it does
 
-The app asks six questions: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol, plus the SCORE2 risk region. It returns the 10-year risk of a first fatal or non-fatal heart attack or stroke, and then:
+The app asks six questions: age, sex, current smoking, systolic blood pressure, total cholesterol and HDL cholesterol, plus the country, from which it takes the SCORE2 risk region. It returns the 10-year risk of a first fatal or non-fatal heart attack or stroke, and then:
 
 - places the estimate in the ESC 2021 category for the person's age;
 - compares it with a person of the same age and sex at ideal levels;
@@ -60,7 +60,7 @@ Baseline 10-year survival `S0` is 0.9605 for men and 0.9776 for women.
 | High | 0.3207, 0.9360 | 0.5710, 0.9369 |
 | Very high | 0.5836, 0.8294 | 0.9412, 0.8329 |
 
-The low-risk region includes the United Kingdom. The paper lists the region for every country.
+The low-risk region includes the United Kingdom. The app asks for the country and looks up its region from the lists in the ESC 2021 prevention guideline (56 countries, in `health_risk/config.py`). For a country outside those lists it asks for the region directly.
 
 The ESC 2021 prevention guideline reads the result against age-specific thresholds:
 

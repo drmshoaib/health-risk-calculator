@@ -17,11 +17,15 @@ from health_risk.config import (
     CALIBRATION,
     COEFFICIENTS,
     DISCLAIMER_TEXT,
-    LOW_RISK_COUNTRIES,
+    COUNTRIES,
+    COUNTRY_REGIONS,
+    DEFAULT_COUNTRY,
+    OTHER_COUNTRY,
     MODEL_CITATION,
     MODEL_DOI_URL,
     MODEL_VERSION,
     REFERENCE_LEVELS,
+    REGION_GROUPS,
     REGION_LABELS,
     REPOSITORY_URL,
     RISK_CATEGORIES,
@@ -386,7 +390,8 @@ def initialise_state() -> None:
     for key, value in DEFAULT_INPUTS.items():
         st.session_state.setdefault(key, value)
     st.session_state.setdefault("unit", UNITS[0])
-    st.session_state.setdefault("region", VALID_REGIONS[0])
+    st.session_state.setdefault("country", DEFAULT_COUNTRY)
+    st.session_state.setdefault("region", COUNTRY_REGIONS[DEFAULT_COUNTRY])
 
 
 def load_example(example: dict) -> None:
@@ -601,16 +606,38 @@ def render_inputs() -> HealthProfile:
                 help="UK blood tests use mmol/L. Many other countries use mg/dL.",
             )
         with right:
+            country = st.selectbox(
+                "Which country do you live in?",
+                (*COUNTRIES, OTHER_COUNTRY),
+                key="country",
+                help=(
+                    "Heart disease is more common in some countries than in others, and the "
+                    "model adjusts for it. SCORE2 puts each country in one of four groups."
+                ),
+            )
+            if country != OTHER_COUNTRY:
+                st.caption(f"Country group in SCORE2: {REGION_GROUPS[COUNTRY_REGIONS[country]]}.")
+
+        if country == OTHER_COUNTRY:
+            st.html(
+                '<p class="hint">SCORE2 was set up for the countries in the list. If yours is not '
+                "there, choose the group that fits it best below, and read the result as a rough "
+                "guide. A doctor can tell you which risk tool your country uses.</p>"
+            )
             region = st.selectbox(
-                "Where do you live?",
+                "How common is heart disease in your country?",
                 VALID_REGIONS,
                 key="region",
                 format_func=lambda name: REGION_LABELS[name],
                 help=(
-                    "Heart disease is more common in some countries, and the model adjusts for it. "
-                    "The low-risk group is " + ", ".join(LOW_RISK_COUNTRIES) + "."
+                    "The low-risk group includes the United Kingdom, France and Spain. The "
+                    "moderate-risk group includes Germany, Italy and Sweden. The high-risk group "
+                    "includes Poland, Hungary and Turkey. The very-high-risk group includes "
+                    "Romania, Ukraine and Egypt."
                 ),
             )
+        else:
+            region = COUNTRY_REGIONS[country]
 
         st.html(
             f'<p class="hint">Not sure of your blood pressure or cholesterol? A pharmacy can check your '

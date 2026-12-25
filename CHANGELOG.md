@@ -12,6 +12,9 @@
   answers are shown, and a fixed result bar at phone width.
 - Moved the navigation below the toolbar that Streamlit Community Cloud lays
   over the top of the page, where its links could not be clicked.
+- The form asks for the country and looks up its SCORE2 risk region, in place
+  of asking for the region. The 56 countries are those listed in the ESC 2021
+  prevention guideline; for any other country the form asks for the region.
 
 ## 0.4.0 - 2026-12-25
 

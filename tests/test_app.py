@@ -81,3 +81,26 @@ def test_ideal_profile_has_nothing_to_change(app: AppTest) -> None:
 
     assert not app.exception
     assert "Nothing to change here" in page_text(app)
+
+
+def test_country_sets_the_risk_region(app: AppTest) -> None:
+    """The worked example is 6.3% in a low-risk country and 8.8% in a high-risk one."""
+
+    app.button(key="example_50, smoker").click().run()
+    assert app.selectbox(key="country").value == "United Kingdom"
+    assert '<div class="result-value">6.3%</div>' in page_text(app)
+
+    app.selectbox(key="country").set_value("Poland").run()
+    assert not app.exception
+    assert '<div class="result-value">8.8%</div>' in page_text(app)
+    assert len(app.selectbox) == 1
+
+
+def test_another_country_asks_for_the_region(app: AppTest) -> None:
+    app.button(key="example_50, smoker").click().run()
+    app.selectbox(key="country").set_value("Another country").run()
+    assert not app.exception
+    assert "choose the group that fits it best" in page_text(app)
+
+    app.selectbox(key="region").set_value("Very high").run()
+    assert '<div class="result-value">15.1%</div>' in page_text(app)

@@ -6,7 +6,16 @@ from dataclasses import replace
 
 import pytest
 
-from health_risk.config import AGE_RANGE, REFERENCE_LEVELS, RISK_CATEGORY_NAMES, VALID_REGIONS
+from health_risk.config import (
+    AGE_RANGE,
+    COUNTRIES,
+    COUNTRY_REGIONS,
+    DEFAULT_COUNTRY,
+    REFERENCE_LEVELS,
+    REGION_COUNTRIES,
+    RISK_CATEGORY_NAMES,
+    VALID_REGIONS,
+)
 from health_risk.models import HealthProfile
 from health_risk.risk_engine import (
     compare_scenario,
@@ -133,3 +142,16 @@ def test_scenario_comparison_reports_the_change(valid_profile) -> None:
 def test_scoring_refuses_profiles_outside_the_model(valid_profile, change) -> None:
     with pytest.raises(ValueError):
         score_profile(replace(valid_profile, **change))
+
+
+def test_every_country_belongs_to_exactly_one_region() -> None:
+    """The ESC 2021 guideline lists 10, 13, 10 and 23 countries in the four regions."""
+
+    assert tuple(REGION_COUNTRIES) == VALID_REGIONS
+    assert [len(REGION_COUNTRIES[region]) for region in VALID_REGIONS] == [10, 13, 10, 23]
+    listed = [country for countries in REGION_COUNTRIES.values() for country in countries]
+    assert len(listed) == len(set(listed)) == len(COUNTRIES) == 56
+    assert COUNTRY_REGIONS[DEFAULT_COUNTRY] == "Low"
+    assert COUNTRY_REGIONS["Germany"] == "Moderate"
+    assert COUNTRY_REGIONS["Poland"] == "High"
+    assert COUNTRY_REGIONS["Romania"] == "Very high"
