@@ -1,11 +1,10 @@
-"""PDF and CSV report generation for the health-risk prototype."""
+"""PDF and CSV report generation for SCORE2 results."""
 
 from __future__ import annotations
 
 import csv
 import html
 import io
-from datetime import datetime
 from pathlib import Path
 from typing import Iterable
 
@@ -13,9 +12,18 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from health_risk.config import DISCLAIMER_TEXT, MODEL_VERSION, QRISK_INSPIRATION_NOTE
+from health_risk.config import (
+    DISCLAIMER_TEXT,
+    MODEL_CITATION,
+    MODEL_FULL_NAME,
+    MODEL_VERSION,
+    REFERENCE_LEVELS,
+    REGION_LABELS,
+    SCENARIO_NOTE,
+    SCOPE_NOTE,
+)
 from health_risk.models import HealthProfile, RiskAssessmentResult, ScenarioComparison
 from health_risk.utils import profile_to_dict, result_to_dict, safe_report_path, utc_timestamp
 
@@ -26,7 +34,7 @@ def generate_pdf_report(
     scenario: ScenarioComparison | None = None,
     generated_at: str | None = None,
 ) -> bytes:
-    """Generate a professional PDF report and return it as bytes."""
+    """Generate an A4 PDF report and return it as bytes."""
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -43,67 +51,85 @@ def generate_pdf_report(
     story: list = []
 
     story.append(Paragraph("Health Risk Calculator Report", styles["Title"]))
-    story.append(
-        Paragraph(
-            "Explainable Streamlit prototype for transparent lifestyle and "
-            "cardiometabolic risk-factor assessment.",
-            styles["Subtitle"],
-        )
-    )
+    story.append(Paragraph(_escape(MODEL_FULL_NAME), styles["Subtitle"]))
     story.append(Spacer(1, 10))
     story.append(Paragraph(f"Generated: {_escape(generated_at or utc_timestamp())}", styles["Normal"]))
-    story.append(Paragraph(f"Model version: {_escape(MODEL_VERSION)}", styles["Normal"]))
+    story.append(Paragraph(f"App version: {_escape(MODEL_VERSION)}", styles["Normal"]))
     story.append(Spacer(1, 12))
 
-    story.append(Paragraph("Profile Summary", styles["Heading2"]))
+    story.append(Paragraph("Inputs", styles["Heading2"]))
     story.append(_key_value_table(_profile_rows(profile), widths=[6.0 * cm, 10.0 * cm]))
     story.append(Spacer(1, 12))
 
-    story.append(Paragraph("Risk Summary", styles["Heading2"]))
+    high, very_high = result.category_thresholds
+    story.append(Paragraph("Estimate", styles["Heading2"]))
     story.append(
         _key_value_table(
             [
-                ("Score", f"{result.normalised_score:.1f} / 100"),
-                ("Category", result.category),
-                ("Category meaning", result.category_description),
-                ("Uncertainty note", result.confidence_note),
+                ("10-year risk", f"{result.risk_percent:.1f}%"),
+                ("ESC 2021 category", result.category),
+                (
+                    "Category thresholds at this age",
+                    f"High from {high:g}%, very high from {very_high:g}%",
+                ),
+                (
+                    "Same age and sex at reference levels",
+                    f"{result.reference_risk_percent:.1f}%",
+                ),
+                ("Ratio to reference", f"{result.relative_risk:.1f} times"),
+                ("Risk before regional calibration", f"{result.uncalibrated_risk_percent:.1f}%"),
             ],
             widths=[6.0 * cm, 10.0 * cm],
         )
     )
+    story.append(Spacer(1, 6))
+    story.append(Paragraph(_escape(result.interpretation), styles["Body"]))
     story.append(Spacer(1, 12))
 
-    story.append(Paragraph("Risk Factor Contributions", styles["Heading2"]))
+    story.append(Paragraph("What moves the estimate", styles["Heading2"]))
+    story.append(
+        Paragraph(
+            _escape(
+                "Each row compares one input with its reference level: non-smoker, "
+                f"systolic {REFERENCE_LEVELS.systolic_bp:.0f} mmHg, total cholesterol "
+                f"{REFERENCE_LEVELS.total_cholesterol:.1f} mmol/L and HDL cholesterol "
+                f"{REFERENCE_LEVELS.hdl_cholesterol:.1f} mmol/L."
+            ),
+            styles["Body"],
+        )
+    )
+    story.append(Spacer(1, 4))
     story.append(_contribution_table(result.factor_contributions))
     story.append(Spacer(1, 12))
 
     if scenario is not None:
-        story.append(Paragraph("Scenario Comparison", styles["Heading2"]))
-        delta = scenario.delta_score
+        story.append(Paragraph("Scenario", styles["Heading2"]))
+        changed = scenario.scenario_profile
         story.append(
             _key_value_table(
                 [
-                    ("Scenario label", scenario.label),
-                    ("Baseline score", f"{scenario.baseline_result.normalised_score:.1f} / 100"),
-                    ("Scenario score", f"{scenario.scenario_result.normalised_score:.1f} / 100"),
-                    ("Model-estimated change", f"{delta:+.1f} points"),
+                    ("Smoking", "Current smoker" if changed.smoker else "Non-smoker"),
+                    ("Systolic blood pressure", f"{changed.systolic_bp:.0f} mmHg"),
+                    ("Total cholesterol", f"{changed.total_cholesterol:.1f} mmol/L"),
+                    ("HDL cholesterol", f"{changed.hdl_cholesterol:.1f} mmol/L"),
+                    ("Current estimate", f"{scenario.baseline_result.risk_percent:.1f}%"),
+                    ("Scenario estimate", f"{scenario.scenario_result.risk_percent:.1f}%"),
+                    ("Difference", f"{scenario.delta_risk:+.1f} percentage points"),
                 ],
                 widths=[6.0 * cm, 10.0 * cm],
             )
         )
+        story.append(Spacer(1, 4))
+        story.append(Paragraph(_escape(SCENARIO_NOTE), styles["Body"]))
         story.append(Spacer(1, 12))
 
-    story.append(Paragraph("Interpretation", styles["Heading2"]))
-    story.append(Paragraph(_escape(result.interpretation), styles["Body"]))
-    if result.warnings:
-        story.append(Spacer(1, 6))
-        for warning in result.warnings:
-            story.append(Paragraph(f"Warning: {_escape(warning)}", styles["Warning"]))
-    story.append(Spacer(1, 12))
-
-    story.append(Paragraph("Methodology and Limitations", styles["Heading2"]))
-    story.append(Paragraph(_escape(QRISK_INSPIRATION_NOTE), styles["Body"]))
+    story.append(CondPageBreak(5.0 * cm))
+    story.append(Paragraph("About this estimate", styles["Heading2"]))
+    story.append(Paragraph(_escape(SCOPE_NOTE), styles["Body"]))
+    story.append(Spacer(1, 4))
     story.append(Paragraph(_escape(DISCLAIMER_TEXT), styles["Body"]))
+    story.append(Spacer(1, 4))
+    story.append(Paragraph(_escape("Source: " + MODEL_CITATION), styles["Body"]))
 
     doc.build(story)
     return buffer.getvalue()
@@ -130,24 +156,23 @@ def generate_csv_export(
     scenario: ScenarioComparison | None = None,
     generated_at: str | None = None,
 ) -> str:
-    """Generate a one-row CSV export containing inputs, outputs, and contributions."""
+    """Generate a one-row CSV export of inputs, the estimate and factor terms."""
 
     row = {
         "generated_at": generated_at or utc_timestamp(),
         **profile_to_dict(profile),
         **result_to_dict(result),
         "interpretation": result.interpretation,
-        "warnings": " | ".join(result.warnings),
     }
 
     for contribution in result.factor_contributions:
-        key = "contribution_" + _slug(contribution.factor)
-        row[key] = contribution.points
+        key = _slug(contribution.factor)
+        row[f"log_hazard_{key}"] = round(contribution.log_hazard, 4)
+        row[f"risk_if_reference_{key}"] = round(contribution.risk_if_reference, 2)
 
     if scenario is not None:
-        row["scenario_label"] = scenario.label
-        row["scenario_score"] = scenario.scenario_result.normalised_score
-        row["scenario_delta"] = scenario.delta_score
+        row["scenario_risk_percent"] = round(scenario.scenario_result.risk_percent, 2)
+        row["scenario_delta"] = round(scenario.delta_risk, 2)
 
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=list(row.keys()))
@@ -191,19 +216,12 @@ def _profile_rows(profile: HealthProfile) -> list[tuple[str, str]]:
     return [
         ("Age", str(profile.age)),
         ("Sex", profile.sex),
-        ("Ethnicity/background", profile.ethnicity),
-        ("Height", f"{profile.height_cm:.1f} cm"),
-        ("Weight", f"{profile.weight_kg:.1f} kg"),
-        ("Calculated BMI", f"{profile.bmi:.1f} kg/m2"),
-        ("Smoking status", profile.smoking_status),
-        ("Physical activity", profile.physical_activity),
-        ("Alcohol use", profile.alcohol_use),
-        ("Diet quality", profile.diet_quality),
-        ("Diabetes status", profile.diabetes_status),
-        ("Systolic blood pressure", f"{profile.systolic_bp} mmHg"),
-        ("Cholesterol/HDL ratio", f"{profile.cholesterol_ratio:.1f}"),
-        ("Family history", "Yes" if profile.family_history else "No"),
-        ("Existing cardiovascular disease selected", "Yes" if profile.existing_cvd else "No"),
+        ("Smoking", "Current smoker" if profile.smoker else "Non-smoker"),
+        ("Systolic blood pressure", f"{profile.systolic_bp:.0f} mmHg"),
+        ("Total cholesterol", f"{profile.total_cholesterol:.1f} mmol/L"),
+        ("HDL cholesterol", f"{profile.hdl_cholesterol:.1f} mmol/L"),
+        ("Non-HDL cholesterol", f"{profile.non_hdl_cholesterol:.1f} mmol/L"),
+        ("Region", REGION_LABELS[profile.region]),
     ]
 
 
@@ -214,17 +232,22 @@ def _key_value_table(rows: list[tuple[str, str]], widths: list[float]) -> Table:
 
 
 def _contribution_table(contributions: Iterable) -> Table:
-    rows = [["Factor", "Points", "Type", "Explanation"]]
+    rows = [["Input", "Value", "Reference", "Multiplier", "Estimate at reference"]]
     for item in contributions:
         rows.append(
             [
                 Paragraph(_escape(item.factor), _cell_style(True)),
-                f"{item.points:+.1f}",
-                "Modifiable" if item.modifiable else "Non-modifiable",
-                Paragraph(_escape(item.explanation), _cell_style()),
+                Paragraph(_escape(item.value_label), _cell_style()),
+                Paragraph(_escape(item.reference_label), _cell_style()),
+                f"x {item.hazard_multiplier:.2f}",
+                f"{item.risk_if_reference:.1f}%",
             ]
         )
-    table = Table(rows, colWidths=[3.8 * cm, 2.0 * cm, 3.0 * cm, 7.2 * cm], repeatRows=1)
+    table = Table(
+        rows,
+        colWidths=[4.2 * cm, 3.2 * cm, 3.0 * cm, 2.4 * cm, 3.2 * cm],
+        repeatRows=1,
+    )
     table.setStyle(_base_table_style(header=True))
     return table
 
@@ -245,6 +268,7 @@ def _base_table_style(header: bool = False) -> TableStyle:
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
             ]
         )
     return TableStyle(commands)

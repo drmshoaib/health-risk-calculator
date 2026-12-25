@@ -1,195 +1,252 @@
-"""Transparent deterministic risk-factor scoring engine."""
+"""SCORE2 10-year cardiovascular risk engine.
+
+For a person with transformed age ``a = (age - 60) / 5`` and transformed risk
+factors ``x_i``, the published model is
+
+    lp      = b_age * a + sum_i (b_i + b_i_age * a) * x_i
+    r_uncal = 1 - S0 ** exp(lp)
+    r       = 1 - exp(-exp(scale1 + scale2 * ln(-ln(1 - r_uncal))))
+
+with sex-specific coefficients ``b`` and baseline survival ``S0``, and
+region- and sex-specific ``scale1`` and ``scale2``. Because
+``ln(-ln(1 - r_uncal)) = ln(-ln S0) + lp``, the calibrated model is linear in
+``lp`` on the complementary log-log scale:
+
+    cloglog(r) = scale1 + scale2 * (ln(-ln S0) + lp).
+
+Each factor's term ``scale2 * (b_i + b_i_age * a) * (x_i - x_i_ref)`` is
+therefore an exact additive share of the difference between a profile and a
+reference person of the same age, sex and region.
+"""
 
 from __future__ import annotations
 
+import math
+from dataclasses import replace
+from typing import Iterable
+
 from health_risk.config import (
-    ALCOHOL_POINTS,
-    DIABETES_POINTS,
-    DIET_POINTS,
-    ETHNICITY_POINTS,
-    FAMILY_HISTORY_POINTS,
-    PHYSICAL_ACTIVITY_POINTS,
-    SEX_POINTS,
-    SMOKING_POINTS,
+    AGE_CENTRE,
+    AGE_RANGE,
+    AGE_SCALE,
+    CALIBRATION,
+    COEFFICIENTS,
+    HDL_CHOLESTEROL_CENTRE,
+    HDL_CHOLESTEROL_SCALE,
+    REFERENCE_LEVELS,
+    SBP_CENTRE,
+    SBP_SCALE,
+    TOTAL_CHOLESTEROL_CENTRE,
+    TOTAL_CHOLESTEROL_SCALE,
 )
 from health_risk.interpretation import build_interpretation, get_risk_category
-from health_risk.models import FactorContribution, HealthProfile, RiskAssessmentResult
-from health_risk.validation import assert_valid_profile, calculate_bmi
+from health_risk.models import (
+    FactorContribution,
+    HealthProfile,
+    RiskAssessmentResult,
+    ScenarioComparison,
+)
+from health_risk.validation import assert_valid_profile
+
+_FACTOR_EXPLANATIONS = {
+    "Smoking": (
+        "Current smoking raises the estimate. The model compares current "
+        "smokers with everyone else, so former smokers count as non-smokers."
+    ),
+    "Systolic blood pressure": (
+        "The upper blood-pressure reading. Each 20 mmHg above the reference "
+        "raises the estimate, and more so at younger ages."
+    ),
+    "Total cholesterol": (
+        "All cholesterol carried in the blood. Higher values raise the estimate."
+    ),
+    "HDL cholesterol": (
+        "The fraction of cholesterol carried by high-density lipoprotein. "
+        "Higher values lower the estimate."
+    ),
+}
 
 
 def score_profile(profile: HealthProfile) -> RiskAssessmentResult:
-    """Score a health profile using transparent heuristic weights.
+    """Score a profile with SCORE2 and explain the result.
 
-    The score is a demonstration-only point score, not a calibrated probability.
-    Positive points increase the demonstration risk score. Negative points
-    represent protective or lower-risk factors in the model.
+    Raises ValueError if an input is out of range or the model does not apply
+    (existing cardiovascular disease or diabetes).
     """
 
     assert_valid_profile(profile)
-    bmi = calculate_bmi(profile.height_cm, profile.weight_kg)
 
-    contributions = [
-        _contribution(
-            "Age",
-            _age_points(profile.age),
-            False,
-            "Age is a non-modifiable background risk factor in many population models.",
-        ),
-        _contribution(
-            "Sex",
-            SEX_POINTS[profile.sex],
-            False,
-            "Sex is included as a broad demographic model input, not as a diagnosis.",
-        ),
-        _contribution(
-            "Ethnicity/background",
-            ETHNICITY_POINTS[profile.ethnicity],
-            False,
-            "This optional domain acts as a simplified demographic proxy and is not personalised.",
-        ),
-        _contribution(
-            "BMI",
-            _bmi_points(bmi),
-            True,
-            "BMI is a simplified body-size measure derived from height and weight.",
-        ),
-        _contribution(
-            "Smoking",
-            SMOKING_POINTS[profile.smoking_status],
-            True,
-            "Smoking status is a modifiable lifestyle-related risk-factor domain.",
-        ),
-        _contribution(
-            "Physical activity",
-            PHYSICAL_ACTIVITY_POINTS[profile.physical_activity],
-            True,
-            "Activity level is included because it is associated with cardiometabolic health.",
-        ),
-        _contribution(
-            "Alcohol use",
-            ALCOHOL_POINTS[profile.alcohol_use],
-            True,
-            "Alcohol use is represented only as a broad behavioural domain.",
-        ),
-        _contribution(
-            "Diet quality",
-            DIET_POINTS[profile.diet_quality],
-            True,
-            "Diet quality is represented as a broad pattern, not a nutritional assessment.",
-        ),
-        _contribution(
-            "Diabetes status",
-            DIABETES_POINTS[profile.diabetes_status],
-            True,
-            "Diabetes status is associated with cardiometabolic risk and should be clinically interpreted.",
-        ),
-        _contribution(
-            "Systolic blood pressure",
-            _systolic_bp_points(profile.systolic_bp),
-            True,
-            "Systolic blood pressure is included as a continuous clinical risk-factor domain.",
-        ),
-        _contribution(
-            "Cholesterol/HDL ratio",
-            _cholesterol_ratio_points(profile.cholesterol_ratio),
-            True,
-            "The cholesterol/HDL ratio is a simplified lipid marker used in many risk discussions.",
-        ),
-        _contribution(
-            "Family history",
-            FAMILY_HISTORY_POINTS if profile.family_history else 0.0,
-            False,
-            "Family history is a non-modifiable background risk-factor domain.",
-        ),
-    ]
-
-    raw_score = sum(item.points for item in contributions)
-    normalised_score = max(0.0, min(100.0, raw_score))
-    category = get_risk_category(normalised_score)
-
-    positive = tuple(
-        sorted(
-            (item for item in contributions if item.points > 0),
-            key=lambda item: item.points,
-            reverse=True,
-        )
-    )
-    modifiable = tuple(item for item in positive if item.modifiable)
-    protective = tuple(sorted((item for item in contributions if item.points < 0), key=lambda item: item.points))
-
-    warnings: list[str] = []
-    if profile.existing_cvd:
-        warnings.append(
-            "Existing cardiovascular disease was selected. Primary-prevention risk scores "
-            "are not designed to replace individual clinical review for established disease."
-        )
-
-    interpretation = build_interpretation(category["name"], positive, protective)
+    risk = ten_year_risk(profile) * 100.0
+    reference_risk = ten_year_risk(reference_profile(profile)) * 100.0
+    contributions = factor_contributions(profile)
+    category = get_risk_category(profile.age, risk)
 
     return RiskAssessmentResult(
-        raw_score=round(raw_score, 2),
-        normalised_score=round(normalised_score, 2),
+        risk_percent=risk,
+        uncalibrated_risk_percent=uncalibrated_risk(profile) * 100.0,
+        reference_risk_percent=reference_risk,
+        linear_predictor=linear_predictor(profile),
         category=str(category["name"]),
         category_description=str(category["description"]),
-        factor_contributions=tuple(contributions),
-        top_drivers=positive[:5],
-        modifiable_drivers=modifiable[:5],
-        protective_factors=protective,
-        interpretation=interpretation,
-        warnings=tuple(warnings),
+        category_thresholds=(float(category["high"]), float(category["very_high"])),
+        factor_contributions=contributions,
+        interpretation=build_interpretation(
+            profile.age, risk, reference_risk, str(category["name"]), contributions
+        ),
     )
 
 
-def _contribution(
-    factor: str,
-    points: float,
-    modifiable: bool,
-    explanation: str,
-) -> FactorContribution:
-    return FactorContribution(
-        factor=factor,
-        points=round(points, 2),
-        modifiable=modifiable,
-        explanation=explanation,
+def linear_predictor(profile: HealthProfile) -> float:
+    """Return the SCORE2 linear predictor (log subdistribution hazard ratio)."""
+
+    coefficients = COEFFICIENTS[profile.sex]
+    age = _transformed_age(profile.age)
+    return coefficients.age * age + sum(
+        slope * value for slope, value in _factor_terms(profile).values()
     )
 
 
-def _age_points(age: int) -> float:
-    return min(max(age - 30, 0) * 0.45, 25.0)
+def uncalibrated_risk(profile: HealthProfile) -> float:
+    """Return the 10-year risk before regional recalibration, as a fraction."""
+
+    survival = COEFFICIENTS[profile.sex].baseline_survival
+    return 1.0 - survival ** math.exp(linear_predictor(profile))
 
 
-def _bmi_points(bmi: float) -> float:
-    if bmi < 18.5:
-        return min((18.5 - bmi) * 0.8, 5.0)
-    if bmi < 25:
-        return 0.0
-    if bmi < 30:
-        return (bmi - 25) * 1.4
-    return min(7.0 + (bmi - 30) * 1.2, 18.0)
+def ten_year_risk(profile: HealthProfile) -> float:
+    """Return the region-calibrated 10-year risk, as a fraction."""
+
+    return -math.expm1(-math.exp(_calibrated_cloglog(profile)))
 
 
-def _systolic_bp_points(systolic_bp: int) -> float:
-    if systolic_bp < 110:
-        return -1.0
-    if systolic_bp < 120:
-        return 0.0
-    if systolic_bp < 130:
-        return 2.0
-    if systolic_bp < 140:
-        return 5.0
-    if systolic_bp < 160:
-        return 10.0
-    return min(16.0 + (systolic_bp - 160) * 0.1, 22.0)
+def reference_profile(profile: HealthProfile) -> HealthProfile:
+    """Return a person of the same age, sex and region at reference levels."""
+
+    return replace(
+        profile,
+        smoker=REFERENCE_LEVELS.smoker,
+        systolic_bp=REFERENCE_LEVELS.systolic_bp,
+        total_cholesterol=REFERENCE_LEVELS.total_cholesterol,
+        hdl_cholesterol=REFERENCE_LEVELS.hdl_cholesterol,
+    )
 
 
-def _cholesterol_ratio_points(cholesterol_ratio: float) -> float:
-    if cholesterol_ratio < 3.0:
-        return -2.0
-    if cholesterol_ratio <= 4.0:
-        return 0.0
-    if cholesterol_ratio <= 5.5:
-        return (cholesterol_ratio - 4.0) * 3.0
-    if cholesterol_ratio <= 7.0:
-        return 4.5 + (cholesterol_ratio - 5.5) * 3.5
-    return min(10.0 + (cholesterol_ratio - 7.0) * 1.3, 14.0)
+def factor_contributions(profile: HealthProfile) -> tuple[FactorContribution, ...]:
+    """Decompose the estimate relative to the reference person.
 
+    The ``log_hazard`` terms sum exactly to
+    ``cloglog(risk) - cloglog(reference risk)``.
+    """
+
+    _, scale2 = CALIBRATION[profile.region][profile.sex]
+    reference = reference_profile(profile)
+    own_terms = _factor_terms(profile)
+    reference_terms = _factor_terms(reference)
+    risk = ten_year_risk(profile) * 100.0
+
+    single_resets = {
+        "Smoking": replace(profile, smoker=reference.smoker),
+        "Systolic blood pressure": replace(profile, systolic_bp=reference.systolic_bp),
+        "Total cholesterol": replace(profile, total_cholesterol=reference.total_cholesterol),
+        "HDL cholesterol": replace(profile, hdl_cholesterol=reference.hdl_cholesterol),
+    }
+    labels = {
+        "Smoking": (_smoking_label(profile.smoker), _smoking_label(reference.smoker)),
+        "Systolic blood pressure": (
+            f"{profile.systolic_bp:.0f} mmHg",
+            f"{reference.systolic_bp:.0f} mmHg",
+        ),
+        "Total cholesterol": (
+            f"{profile.total_cholesterol:.1f} mmol/L",
+            f"{reference.total_cholesterol:.1f} mmol/L",
+        ),
+        "HDL cholesterol": (
+            f"{profile.hdl_cholesterol:.1f} mmol/L",
+            f"{reference.hdl_cholesterol:.1f} mmol/L",
+        ),
+    }
+
+    contributions = []
+    for factor, (slope, value) in own_terms.items():
+        _, reference_value = reference_terms[factor]
+        risk_if_reference = ten_year_risk(single_resets[factor]) * 100.0
+        contributions.append(
+            FactorContribution(
+                factor=factor,
+                value_label=labels[factor][0],
+                reference_label=labels[factor][1],
+                log_hazard=scale2 * slope * (value - reference_value),
+                risk_if_reference=risk_if_reference,
+                risk_difference=risk - risk_if_reference,
+                explanation=_FACTOR_EXPLANATIONS[factor],
+            )
+        )
+    return tuple(contributions)
+
+
+def risk_by_age(
+    profile: HealthProfile,
+    ages: Iterable[int] | None = None,
+) -> list[tuple[int, float]]:
+    """Return (age, 10-year risk in per cent) with the other inputs held fixed."""
+
+    if ages is None:
+        ages = range(AGE_RANGE[0], AGE_RANGE[1] + 1)
+    return [(age, ten_year_risk(replace(profile, age=age)) * 100.0) for age in ages]
+
+
+def compare_scenario(
+    profile: HealthProfile,
+    scenario_profile: HealthProfile,
+    label: str = "Scenario",
+) -> ScenarioComparison:
+    """Score a profile and a changed version of it."""
+
+    return ScenarioComparison(
+        baseline_profile=profile,
+        scenario_profile=scenario_profile,
+        baseline_result=score_profile(profile),
+        scenario_result=score_profile(scenario_profile),
+        label=label,
+    )
+
+
+def _transformed_age(age: float) -> float:
+    return (age - AGE_CENTRE) / AGE_SCALE
+
+
+def _factor_terms(profile: HealthProfile) -> dict[str, tuple[float, float]]:
+    """Return {factor: (age-specific slope, transformed value)}."""
+
+    coefficients = COEFFICIENTS[profile.sex]
+    age = _transformed_age(profile.age)
+    return {
+        "Smoking": (
+            coefficients.smoking + coefficients.smoking_age * age,
+            1.0 if profile.smoker else 0.0,
+        ),
+        "Systolic blood pressure": (
+            coefficients.sbp + coefficients.sbp_age * age,
+            (profile.systolic_bp - SBP_CENTRE) / SBP_SCALE,
+        ),
+        "Total cholesterol": (
+            coefficients.total_cholesterol + coefficients.total_cholesterol_age * age,
+            (profile.total_cholesterol - TOTAL_CHOLESTEROL_CENTRE) / TOTAL_CHOLESTEROL_SCALE,
+        ),
+        "HDL cholesterol": (
+            coefficients.hdl_cholesterol + coefficients.hdl_cholesterol_age * age,
+            (profile.hdl_cholesterol - HDL_CHOLESTEROL_CENTRE) / HDL_CHOLESTEROL_SCALE,
+        ),
+    }
+
+
+def _calibrated_cloglog(profile: HealthProfile) -> float:
+    """Return cloglog of the calibrated risk: scale1 + scale2 * (ln(-ln S0) + lp)."""
+
+    scale1, scale2 = CALIBRATION[profile.region][profile.sex]
+    survival = COEFFICIENTS[profile.sex].baseline_survival
+    return scale1 + scale2 * (math.log(-math.log(survival)) + linear_predictor(profile))
+
+
+def _smoking_label(smoker: bool) -> str:
+    return "Current smoker" if smoker else "Non-smoker"

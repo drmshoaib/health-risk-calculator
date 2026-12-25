@@ -1,4 +1,4 @@
-"""Input validation helpers for health-risk profiles."""
+"""Input validation and applicability checks for SCORE2 profiles."""
 
 from __future__ import annotations
 
@@ -6,35 +6,32 @@ import math
 
 from health_risk.config import (
     AGE_RANGE,
-    BMI_RANGE,
-    CHOLESTEROL_RATIO_RANGE,
-    HEIGHT_CM_RANGE,
+    CHOLESTEROL_MGDL_PER_MMOL,
+    HDL_CHOLESTEROL_RANGE,
     SYSTOLIC_BP_RANGE,
-    VALID_ALCOHOL_USE,
-    VALID_DIABETES_STATUS,
-    VALID_DIET_QUALITY,
-    VALID_ETHNICITY,
-    VALID_PHYSICAL_ACTIVITY,
+    TOTAL_CHOLESTEROL_RANGE,
+    VALID_REGIONS,
     VALID_SEX,
-    VALID_SMOKING_STATUS,
-    WEIGHT_KG_RANGE,
 )
 from health_risk.models import HealthProfile
 
 
-def calculate_bmi(height_cm: float, weight_kg: float) -> float:
-    """Calculate BMI from height in centimetres and weight in kilograms."""
+def mgdl_to_mmol(value_mgdl: float) -> float:
+    """Convert a cholesterol value from mg/dL to mmol/L."""
 
-    if height_cm <= 0:
-        raise ValueError("Height must be greater than zero.")
-    height_m = height_cm / 100.0
-    return weight_kg / (height_m**2)
+    return value_mgdl / CHOLESTEROL_MGDL_PER_MMOL
+
+
+def mmol_to_mgdl(value_mmol: float) -> float:
+    """Convert a cholesterol value from mmol/L to mg/dL."""
+
+    return value_mmol * CHOLESTEROL_MGDL_PER_MMOL
 
 
 def validate_profile(profile: HealthProfile) -> list[str]:
-    """Return validation messages for an input profile.
+    """Return messages for inputs outside the range the app accepts.
 
-    An empty list means the profile is plausible for this demonstration model.
+    An empty list means every input is within range.
     """
 
     issues: list[str] = []
@@ -42,57 +39,58 @@ def validate_profile(profile: HealthProfile) -> list[str]:
     if not _in_range(profile.age, AGE_RANGE):
         issues.append(f"Age must be between {AGE_RANGE[0]} and {AGE_RANGE[1]} years.")
     if profile.sex not in VALID_SEX:
-        issues.append("Sex is not a supported category.")
-    if profile.ethnicity not in VALID_ETHNICITY:
-        issues.append("Ethnicity/background is not a supported category.")
-    if not _in_range(profile.height_cm, HEIGHT_CM_RANGE):
-        issues.append(
-            f"Height must be between {HEIGHT_CM_RANGE[0]:.0f} and {HEIGHT_CM_RANGE[1]:.0f} cm."
-        )
-    if not _in_range(profile.weight_kg, WEIGHT_KG_RANGE):
-        issues.append(
-            f"Weight must be between {WEIGHT_KG_RANGE[0]:.0f} and {WEIGHT_KG_RANGE[1]:.0f} kg."
-        )
-    if profile.smoking_status not in VALID_SMOKING_STATUS:
-        issues.append("Smoking status is not a supported category.")
-    if profile.physical_activity not in VALID_PHYSICAL_ACTIVITY:
-        issues.append("Physical activity is not a supported category.")
-    if profile.alcohol_use not in VALID_ALCOHOL_USE:
-        issues.append("Alcohol use is not a supported category.")
-    if profile.diet_quality not in VALID_DIET_QUALITY:
-        issues.append("Diet quality is not a supported category.")
-    if profile.diabetes_status not in VALID_DIABETES_STATUS:
-        issues.append("Diabetes status is not a supported category.")
+        issues.append("Sex must be Female or Male; SCORE2 has one equation for each.")
+    if profile.region not in VALID_REGIONS:
+        issues.append("Region must be one of: " + ", ".join(VALID_REGIONS) + ".")
     if not _in_range(profile.systolic_bp, SYSTOLIC_BP_RANGE):
         issues.append(
             "Systolic blood pressure must be between "
-            f"{SYSTOLIC_BP_RANGE[0]} and {SYSTOLIC_BP_RANGE[1]} mmHg."
+            f"{SYSTOLIC_BP_RANGE[0]:.0f} and {SYSTOLIC_BP_RANGE[1]:.0f} mmHg."
         )
-    if not _in_range(profile.cholesterol_ratio, CHOLESTEROL_RATIO_RANGE):
+    if not _in_range(profile.total_cholesterol, TOTAL_CHOLESTEROL_RANGE):
         issues.append(
-            "Cholesterol/HDL ratio must be between "
-            f"{CHOLESTEROL_RATIO_RANGE[0]} and {CHOLESTEROL_RATIO_RANGE[1]}."
+            "Total cholesterol must be between "
+            f"{TOTAL_CHOLESTEROL_RANGE[0]:.1f} and {TOTAL_CHOLESTEROL_RANGE[1]:.1f} mmol/L."
         )
-
-    if not issues:
-        bmi = calculate_bmi(profile.height_cm, profile.weight_kg)
-        if not _in_range(bmi, BMI_RANGE):
-            issues.append(
-                f"Calculated BMI of {bmi:.1f} is outside the supported range "
-                f"({BMI_RANGE[0]:.0f} to {BMI_RANGE[1]:.0f})."
-            )
+    if not _in_range(profile.hdl_cholesterol, HDL_CHOLESTEROL_RANGE):
+        issues.append(
+            "HDL cholesterol must be between "
+            f"{HDL_CHOLESTEROL_RANGE[0]:.1f} and {HDL_CHOLESTEROL_RANGE[1]:.1f} mmol/L."
+        )
+    if not issues and profile.hdl_cholesterol >= profile.total_cholesterol:
+        issues.append("HDL cholesterol must be lower than total cholesterol.")
 
     return issues
 
 
-def assert_valid_profile(profile: HealthProfile) -> None:
-    """Raise ValueError if a profile is invalid."""
+def applicability_issues(profile: HealthProfile) -> list[str]:
+    """Return reasons why SCORE2 does not apply to this profile."""
 
-    issues = validate_profile(profile)
+    issues: list[str] = []
+    if profile.existing_cvd:
+        issues.append(
+            "SCORE2 estimates the risk of a first cardiovascular event. It does "
+            "not apply to people who already have cardiovascular disease."
+        )
+    if profile.diabetes:
+        issues.append(
+            "SCORE2 was not designed for people with diabetes. A separate "
+            "model, SCORE2-Diabetes, covers type 2 diabetes."
+        )
+    return issues
+
+
+def assert_valid_profile(profile: HealthProfile) -> None:
+    """Raise ValueError if a profile is out of range or outside the model's scope."""
+
+    issues = validate_profile(profile) + applicability_issues(profile)
     if issues:
         raise ValueError(" ".join(issues))
 
 
-def _in_range(value: float, bounds: tuple[float, float] | tuple[int, int]) -> bool:
-    return math.isfinite(float(value)) and bounds[0] <= value <= bounds[1]
-
+def _in_range(value: float, bounds: tuple[float, float]) -> bool:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(number) and bounds[0] <= number <= bounds[1]

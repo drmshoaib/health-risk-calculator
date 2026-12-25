@@ -2,41 +2,52 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from health_risk.risk_engine import score_profile
-from health_risk.validation import calculate_bmi, validate_profile
+import pytest
+
+from health_risk.validation import (
+    applicability_issues,
+    mgdl_to_mmol,
+    mmol_to_mgdl,
+    validate_profile,
+)
 
 
-def test_bmi_calculation_known_value() -> None:
-    bmi = calculate_bmi(height_cm=170.0, weight_kg=72.25)
-
-    assert round(bmi, 1) == 25.0
-
-
-def test_plausible_input_passes(valid_profile) -> None:
+def test_worked_example_is_valid(valid_profile) -> None:
     assert validate_profile(valid_profile) == []
-    assert score_profile(valid_profile).normalised_score >= 0
+    assert applicability_issues(valid_profile) == []
 
 
-def test_invalid_age_fails(valid_profile) -> None:
-    issues = validate_profile(replace(valid_profile, age=10))
+@pytest.mark.parametrize(
+    ("change", "fragment"),
+    [
+        ({"age": 39}, "Age must be"),
+        ({"age": 70}, "Age must be"),
+        ({"sex": "Other"}, "Sex must be"),
+        ({"region": "Unknown"}, "Region must be"),
+        ({"systolic_bp": 60.0}, "Systolic blood pressure"),
+        ({"total_cholesterol": 20.0}, "Total cholesterol"),
+        ({"hdl_cholesterol": 0.1}, "HDL cholesterol must be between"),
+        ({"systolic_bp": float("nan")}, "Systolic blood pressure"),
+    ],
+)
+def test_out_of_range_inputs_are_reported(valid_profile, change, fragment) -> None:
+    issues = validate_profile(replace(valid_profile, **change))
 
-    assert any("Age must be" in issue for issue in issues)
+    assert any(fragment in issue for issue in issues)
 
 
-def test_invalid_height_fails(valid_profile) -> None:
-    issues = validate_profile(replace(valid_profile, height_cm=90.0))
+def test_hdl_must_be_below_total_cholesterol(valid_profile) -> None:
+    issues = validate_profile(replace(valid_profile, total_cholesterol=2.5, hdl_cholesterol=2.6))
 
-    assert any("Height must be" in issue for issue in issues)
-
-
-def test_invalid_weight_fails(valid_profile) -> None:
-    issues = validate_profile(replace(valid_profile, weight_kg=20.0))
-
-    assert any("Weight must be" in issue for issue in issues)
+    assert issues == ["HDL cholesterol must be lower than total cholesterol."]
 
 
-def test_invalid_categorical_value_fails(valid_profile) -> None:
-    issues = validate_profile(replace(valid_profile, smoking_status="Sometimes"))
+def test_diabetes_and_existing_cvd_are_outside_the_model(valid_profile) -> None:
+    assert len(applicability_issues(replace(valid_profile, diabetes=True))) == 1
+    assert len(applicability_issues(replace(valid_profile, existing_cvd=True))) == 1
+    assert len(applicability_issues(replace(valid_profile, diabetes=True, existing_cvd=True))) == 2
 
-    assert any("Smoking status" in issue for issue in issues)
 
+def test_cholesterol_unit_conversion_round_trips() -> None:
+    assert mgdl_to_mmol(193.35) == pytest.approx(5.0)
+    assert mmol_to_mgdl(mgdl_to_mmol(240.0)) == pytest.approx(240.0)

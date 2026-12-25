@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 - 2026-12-25
+
+- Replaced the heuristic point score with SCORE2 (Eur Heart J 2021;42:2439),
+  including regional recalibration and the ESC 2021 age-specific risk
+  categories. The model covers ages 40 to 69 without diabetes or previous
+  cardiovascular disease.
+- Added reference tests that reproduce the eight worked-example risks in
+  Supplementary methods Table 4 of the SCORE2 paper.
+- Added an exact decomposition of each estimate relative to a person of the
+  same age and sex at reference levels.
+- Rebuilt the Streamlit front end as a single page: live estimate, icon array,
+  category scale, contribution chart, scenario comparison, risk-by-age curve
+  and a step-by-step calculation. Added mg/dL input for cholesterol.
+- Updated the PDF and CSV exports for the new model.
+- Bounded dependency versions and fixed the README filename in pyproject.toml.
+
 ## 0.3.0 - 2026-05-25
 
 - Repositioned the project as an educational, explainable health-risk prototype.

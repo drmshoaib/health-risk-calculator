@@ -1,12 +1,12 @@
 # Screenshots
 
-Suggested captures for the project README:
+`overview.png` shows the top of the page with the "Smoker, 50" example loaded.
 
-- Overview page with current demonstration snapshot.
-- Risk Assessment page after running a profile.
-- Risk Factor Breakdown chart.
-- Scenario Explorer comparison chart.
-- Report & Export page with session history.
+Useful further captures:
 
-Keep screenshots free of real patient data. Use only synthetic demonstration
-profiles.
+- The "What drives it" tab.
+- The "What if" tab with a scenario set.
+- The "Across ages" tab.
+- The page at phone width.
+
+Use only the built-in example profiles in screenshots.

@@ -17,22 +17,24 @@ def utc_timestamp() -> str:
 
 
 def profile_to_dict(profile: HealthProfile) -> dict[str, Any]:
-    """Return a serialisable profile dictionary with calculated BMI."""
+    """Return a serialisable profile dictionary."""
 
     data = asdict(profile)
-    data["bmi"] = round(profile.bmi, 1)
+    data["non_hdl_cholesterol"] = round(profile.non_hdl_cholesterol, 2)
     return data
 
 
 def result_to_dict(result: RiskAssessmentResult) -> dict[str, Any]:
-    """Return a serialisable summary of a risk result."""
+    """Return a serialisable summary of a result."""
 
     return {
-        "raw_score": result.raw_score,
-        "normalised_score": result.normalised_score,
+        "risk_percent": round(result.risk_percent, 2),
+        "uncalibrated_risk_percent": round(result.uncalibrated_risk_percent, 2),
+        "reference_risk_percent": round(result.reference_risk_percent, 2),
+        "relative_risk": round(result.relative_risk, 2),
         "category": result.category,
+        "model_name": result.model_name,
         "model_version": result.model_version,
-        "top_drivers": ", ".join(driver.factor for driver in result.top_drivers),
     }
 
 
@@ -46,4 +48,3 @@ def safe_report_path(output_dir: str | Path, filename: str) -> Path:
     if path.parent != directory:
         raise ValueError("Report path must stay inside the output directory.")
     return path
-

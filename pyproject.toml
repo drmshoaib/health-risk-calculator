@@ -1,16 +1,16 @@
 [project]
 name = "health-risk-calculator"
-version = "0.3.0"
-description = "Explainable Streamlit prototype for transparent lifestyle and cardiometabolic risk-factor assessment."
-readme = "README.md"
+version = "0.4.0"
+description = "SCORE2 10-year cardiovascular risk calculator with an exact breakdown of each estimate."
+readme = "readme.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Dr. Muhammad Shoaib" }]
 dependencies = [
-    "streamlit>=1.36",
-    "pandas>=2.0",
-    "plotly>=5.20",
-    "reportlab>=4.0",
+    "streamlit>=1.50,<2",
+    "pandas>=2.2,<4",
+    "plotly>=5.24,<8",
+    "reportlab>=4.2,<6",
 ]
 
 [project.optional-dependencies]

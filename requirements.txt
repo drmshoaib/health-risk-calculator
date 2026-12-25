@@ -1,5 +1,5 @@
-streamlit>=1.36
-pandas>=2.0
-plotly>=5.20
-reportlab>=4.0
+streamlit>=1.50,<2
+pandas>=2.2,<4
+plotly>=5.24,<8
+reportlab>=4.2,<6
 pytest>=8.0

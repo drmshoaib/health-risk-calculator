@@ -1,91 +1,124 @@
-"""Typed data models for health-risk profiles and results."""
+"""Typed data models for SCORE2 profiles and results."""
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
-from health_risk.config import MODEL_NAME, MODEL_VERSION, UNCERTAINTY_NOTE
+from health_risk.config import DEFAULT_REGION, MODEL_NAME, MODEL_VERSION
 
 
 @dataclass(frozen=True)
 class HealthProfile:
-    """Input profile used by the demonstration model."""
+    """Inputs to SCORE2.
+
+    Cholesterol values are in mmol/L and blood pressure in mmHg. ``diabetes``
+    and ``existing_cvd`` are screening answers: SCORE2 does not apply when
+    either is true.
+    """
 
     age: int
     sex: str
-    ethnicity: str
-    height_cm: float
-    weight_kg: float
-    smoking_status: str
-    physical_activity: str
-    alcohol_use: str
-    diet_quality: str
-    diabetes_status: str
-    systolic_bp: int
-    cholesterol_ratio: float
-    family_history: bool
+    smoker: bool
+    systolic_bp: float
+    total_cholesterol: float
+    hdl_cholesterol: float
+    region: str = DEFAULT_REGION
+    diabetes: bool = False
     existing_cvd: bool = False
 
     @property
-    def bmi(self) -> float:
-        """Body mass index in kg/m2."""
+    def non_hdl_cholesterol(self) -> float:
+        """Total minus HDL cholesterol in mmol/L."""
 
-        height_m = self.height_cm / 100.0
-        return self.weight_kg / (height_m**2)
+        return self.total_cholesterol - self.hdl_cholesterol
 
 
 @dataclass(frozen=True)
 class FactorContribution:
-    """Contribution from one model factor."""
+    """How one risk factor moves the estimate away from the reference person.
+
+    ``log_hazard`` is the factor's term on the model's linear scale after
+    regional calibration. The terms of all factors add up exactly to the
+    difference between the profile and the reference person on that scale.
+    ``risk_if_reference`` is the 10-year risk, in per cent, with this factor
+    alone set to its reference level.
+    """
 
     factor: str
-    points: float
-    modifiable: bool
+    value_label: str
+    reference_label: str
+    log_hazard: float
+    risk_if_reference: float
+    risk_difference: float
     explanation: str
 
     @property
-    def direction(self) -> str:
-        """Classify the contribution direction for display."""
+    def hazard_multiplier(self) -> float:
+        """Multiplier this factor applies to the cumulative hazard."""
 
-        if self.points < 0:
-            return "protective"
-        if self.points > 0:
-            return "risk"
+        return math.exp(self.log_hazard)
+
+    @property
+    def direction(self) -> str:
+        """Classify the contribution for display."""
+
+        if self.log_hazard > 1e-9:
+            return "raises"
+        if self.log_hazard < -1e-9:
+            return "lowers"
         return "neutral"
 
 
 @dataclass(frozen=True)
 class RiskAssessmentResult:
-    """Structured output returned by the risk engine."""
+    """Output of the SCORE2 engine. Risks are in per cent."""
 
-    raw_score: float
-    normalised_score: float
+    risk_percent: float
+    uncalibrated_risk_percent: float
+    reference_risk_percent: float
+    linear_predictor: float
     category: str
     category_description: str
+    category_thresholds: tuple[float, float]
     factor_contributions: tuple[FactorContribution, ...]
-    top_drivers: tuple[FactorContribution, ...]
-    modifiable_drivers: tuple[FactorContribution, ...]
-    protective_factors: tuple[FactorContribution, ...]
     interpretation: str
-    warnings: tuple[str, ...]
-    model_version: str = MODEL_VERSION
     model_name: str = MODEL_NAME
-    confidence_note: str = UNCERTAINTY_NOTE
+    model_version: str = MODEL_VERSION
+
+    @property
+    def relative_risk(self) -> float:
+        """Risk relative to a person of the same age and sex at reference levels."""
+
+        return self.risk_percent / self.reference_risk_percent
+
+    @property
+    def top_drivers(self) -> tuple[FactorContribution, ...]:
+        """Factors that raise the estimate, largest first."""
+
+        raising = (item for item in self.factor_contributions if item.direction == "raises")
+        return tuple(sorted(raising, key=lambda item: item.log_hazard, reverse=True))
+
+    @property
+    def protective_factors(self) -> tuple[FactorContribution, ...]:
+        """Factors that lower the estimate, largest effect first."""
+
+        lowering = (item for item in self.factor_contributions if item.direction == "lowers")
+        return tuple(sorted(lowering, key=lambda item: item.log_hazard))
 
 
 @dataclass(frozen=True)
 class ScenarioComparison:
-    """Baseline and scenario results for model-estimated comparison."""
+    """A profile and a changed version of it, both scored."""
 
     baseline_profile: HealthProfile
     scenario_profile: HealthProfile
     baseline_result: RiskAssessmentResult
     scenario_result: RiskAssessmentResult
-    label: str = "Improved scenario"
+    label: str = "Scenario"
 
     @property
-    def delta_score(self) -> float:
-        """Scenario score minus baseline score."""
+    def delta_risk(self) -> float:
+        """Scenario risk minus baseline risk, in percentage points."""
 
-        return self.scenario_result.normalised_score - self.baseline_result.normalised_score
-
+        return self.scenario_result.risk_percent - self.baseline_result.risk_percent
