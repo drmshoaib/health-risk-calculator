@@ -138,7 +138,7 @@ CSS = """
 
 /* Page frame: full width, sections carry their own padding. */
 .stApp { background: #ffffff; }
-[data-testid="stHeader"] { background: transparent; height: 0; }
+[data-testid="stHeader"] { background: transparent; }
 [data-testid="stMainBlockContainer"] { max-width: 100%; padding: 0; }
 [data-testid="stMain"] { scroll-behavior: smooth; }
 #MainMenu, footer { visibility: hidden; }
@@ -156,9 +156,10 @@ CSS = """
   font-feature-settings: "liga"; -webkit-font-smoothing: antialiased;
 }
 
-/* Hero */
+/* Hero. The top padding keeps the navigation below the toolbar that Streamlit Community Cloud
+   lays over the top of the page; links under that toolbar cannot be clicked. */
 .st-key-sec_hero {
-  padding-top: 1.4rem;
+  padding-top: 4.5rem;
   padding-bottom: clamp(3rem, 6vw, 5.5rem);
   color: #ffffff;
   background:
@@ -365,6 +366,7 @@ a.ghost { color: #ffffff; font-weight: 650; text-decoration: none; border-bottom
   .st-key-sec_footer { padding-bottom: 6rem; }
 }
 @media (max-width: 640px) {
+  .st-key-sec_hero { padding-top: 3.75rem; }
   .nav-links a.nav-cta { display: none; }
   .versus-row { grid-template-columns: 1fr auto; }
   .versus-row .bar-wrap { grid-column: 1 / -1; order: 3; }

@@ -10,6 +10,8 @@
   an expander.
 - Added suggested changes with links to NHS advice, a note while example
   answers are shown, and a fixed result bar at phone width.
+- Moved the navigation below the toolbar that Streamlit Community Cloud lays
+  over the top of the page, where its links could not be clicked.
 
 ## 0.4.0 - 2026-12-25
 
